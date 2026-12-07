@@ -40,9 +40,12 @@ import {
   Plus,
   Trash2,
   Edit2,
-  Save
+  Save,
+  Search,
+  X
 } from "lucide-react";
 import { useState, useMemo } from "react";
+import { openGlobalSearch } from "@/lib/global-search";
 
 import labImg from "@/assets/lab.jpg";
 import hostelImg from "@/assets/hostel.jpg";
@@ -174,6 +177,18 @@ const MODULES = [
 function AcademicsDashboard() {
   const { isEditMode } = useAdmin();
   const queryClient = useQueryClient();
+
+  const [moduleQuery, setModuleQuery] = useState("");
+  const filteredModules = useMemo(() => {
+    const q = moduleQuery.trim().toLowerCase();
+    if (!q) return MODULES;
+    return MODULES.filter(
+      (m) =>
+        m.name.toLowerCase().includes(q) ||
+        m.desc.toLowerCase().includes(q) ||
+        m.to.toLowerCase().includes(q),
+    );
+  }, [moduleQuery]);
 
   // local editing state
   const [editStatId, setEditStatId] = useState<number | null>(null);
@@ -642,22 +657,76 @@ function AcademicsDashboard() {
       {/* Module Navigator Section */}
       <section className="py-12 bg-slate-50/50 dark:bg-slate-900/20 border-t border-border rounded-3xl">
         <div className="w-full px-6">
-          <div className="flex items-center justify-between mb-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
             <SectionLabel
               eyebrow="Explore JNTU Academics"
               title="Academic Modules"
               subtitle="Navigate to any academic section or resource below"
             />
-            <span className="text-xs font-semibold text-muted-foreground border border-border rounded-full px-3 py-1">
-              {MODULES.length} modules
-            </span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative w-full sm:w-72">
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                <input
+                  type="text"
+                  value={moduleQuery}
+                  onChange={(e) => setModuleQuery(e.target.value)}
+                  placeholder="Filter academic modules..."
+                  className="w-full pl-10 pr-8 py-2 bg-white dark:bg-slate-900 border border-border rounded-full text-xs font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
+                />
+                {moduleQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setModuleQuery("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                    aria-label="Clear filter"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => openGlobalSearch(moduleQuery.trim())}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary/10 hover:bg-primary/15 text-primary border border-primary/20 text-xs font-semibold transition cursor-pointer shrink-0"
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span>Search All Site</span>
+              </button>
+              <span className="text-xs font-semibold text-muted-foreground border border-border rounded-full px-3 py-1.5 shrink-0">
+                {filteredModules.length} of {MODULES.length} modules
+              </span>
+            </div>
           </div>
 
-          <div className="grid auto-rows-[260px] grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {MODULES.map((mod, index) => (
-            <ModuleCard key={mod.name} mod={mod} index={index} />
-          ))}
-          </div>
+          {filteredModules.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border bg-card/60 p-8 text-center space-y-3">
+              <p className="text-sm font-semibold text-foreground">
+                No academic module matches &ldquo;{moduleQuery.trim()}&rdquo;
+              </p>
+              <div className="flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setModuleQuery("")}
+                  className="px-4 py-1.5 rounded-full border border-border text-xs font-semibold hover:bg-accent cursor-pointer"
+                >
+                  Reset filter
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openGlobalSearch(moduleQuery.trim())}
+                  className="px-4 py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 cursor-pointer"
+                >
+                  Search entire portal for &ldquo;{moduleQuery.trim()}&rdquo; →
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid auto-rows-[260px] grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {filteredModules.map((mod, index) => (
+                <ModuleCard key={mod.name} mod={mod} index={index} />
+              ))}
+            </div>
+          )}
         </div>
       </section>
         </div>

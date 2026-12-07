@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Compass,
   Home,
@@ -9,11 +9,25 @@ import {
   ArrowLeft,
   Search,
   MapPin,
+  ChevronRight,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import {
+  buildSearchCatalog,
+  filterSearchCatalog,
+  navigateToSearchResult,
+  openGlobalSearch,
+} from "@/lib/global-search";
 
 export function NotFound() {
   const [searchQuery, setSearchQuery] = useState("");
+  const navigate = useNavigate();
+
+  const quickCatalog = useMemo(() => buildSearchCatalog({}), []);
+  const liveMatches = useMemo(() => {
+    if (!searchQuery.trim()) return [];
+    return filterSearchCatalog(quickCatalog, searchQuery, "all", 6).results;
+  }, [quickCatalog, searchQuery]);
 
   const quickLinks = [
     {
@@ -48,8 +62,9 @@ export function NotFound() {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!searchQuery.trim()) return;
-    window.location.href = `/?search=${encodeURIComponent(searchQuery)}`;
+    const q = searchQuery.trim();
+    if (!q) return;
+    openGlobalSearch(q);
   };
 
   return (
@@ -95,7 +110,7 @@ export function NotFound() {
         </div>
 
         {/* Quick Search Bar */}
-        <div className="max-w-md mx-auto">
+        <div className="max-w-md mx-auto relative">
           <form onSubmit={handleSearchSubmit} className="relative flex items-center">
             <Search className="absolute left-4 w-4 h-4 text-muted-foreground" />
             <input
@@ -107,11 +122,40 @@ export function NotFound() {
             />
             <button
               type="submit"
-              className="absolute right-1.5 px-4 py-1.5 text-xs font-medium text-primary-foreground bg-primary hover:bg-primary/90 rounded-full transition-colors"
+              className="absolute right-1.5 px-4 py-1.5 text-xs font-medium text-primary-foreground bg-primary hover:bg-primary/90 rounded-full transition-colors cursor-pointer"
             >
               Search
             </button>
           </form>
+
+          {searchQuery.trim() && (
+            <div className="mt-2 rounded-2xl bg-card border border-border shadow-xl overflow-hidden text-left divide-y divide-border/60">
+              {liveMatches.length > 0 ? (
+                liveMatches.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigateToSearchResult(item, navigate)}
+                    className="w-full px-4 py-2.5 flex items-center justify-between gap-2 hover:bg-accent/50 transition-colors cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-foreground truncate">{item.title}</div>
+                      <div className="text-[11px] text-muted-foreground truncate">{item.subtitle}</div>
+                    </div>
+                    <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                  </button>
+                ))
+              ) : null}
+              <button
+                type="button"
+                onClick={() => openGlobalSearch(searchQuery.trim())}
+                className="w-full px-4 py-2.5 text-xs font-semibold text-primary hover:bg-primary/5 flex items-center justify-between cursor-pointer"
+              >
+                <span>Search all pages, faculty &amp; notices for &ldquo;{searchQuery.trim()}&rdquo;</span>
+                <span>Press Enter →</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Campus Directory Quick Links Grid */}

@@ -69,6 +69,8 @@ import { preloadImages } from "@/lib/image-cache";
 
 
 export const Route = createFileRoute("/")({
+  validateSearch: (s: Record<string, unknown>): { search?: string } =>
+    typeof s.search === "string" && s.search.trim() ? { search: s.search } : {},
   loader: async ({ context }) => {
     // Phase 1 — CRITICAL (blocking): data needed for above-the-fold render.
     // Await these so the page paints with notices, principal card and department

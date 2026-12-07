@@ -218,6 +218,7 @@ export function AdminUpload({
   name,
   subfolder,
   allowPdf = true,
+  allowDocuments = false,
   aspect = "aspect-[16/9] max-h-48",
   placeholder = "Drag & drop or click to upload...",
   className = "",
@@ -230,6 +231,7 @@ export function AdminUpload({
   name?: string;
   subfolder?: string;
   allowPdf?: boolean;
+  allowDocuments?: boolean;
   aspect?: string;
   placeholder?: string;
   className?: string;
@@ -240,23 +242,38 @@ export function AdminUpload({
   const [localPreview, setLocalPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const DOC_EXTENSIONS = [".pdf", ".zip", ".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".txt", ".tex"];
+
   const validateFile = (file: File) => {
-    const allowed = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/svg+xml"];
-    const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-    
+    const allowedImages = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/svg+xml"];
+    const lowerName = file.name.toLowerCase();
+    const isPdf = file.type === "application/pdf" || lowerName.endsWith(".pdf");
+    const isAllowedDoc = DOC_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
+
     if (isPdf) {
-      if (!allowPdf) {
+      if (!allowPdf && !allowDocuments) {
         setError("PDF files are not allowed for this field.");
         return false;
       }
-    } else if (!allowed.includes(file.type.toLowerCase())) {
-      setError(allowPdf ? "Allowed formats: JPEG, PNG, WEBP, PDF." : "Allowed formats: JPEG, PNG, WEBP.");
+    } else if (isAllowedDoc) {
+      if (!allowDocuments) {
+        setError(allowPdf ? "Allowed formats: JPEG, PNG, WEBP, PDF." : "Allowed formats: JPEG, PNG, WEBP.");
+        return false;
+      }
+    } else if (!allowedImages.includes(file.type.toLowerCase())) {
+      setError(
+        allowDocuments
+          ? "Allowed formats: Images, PDF, ZIP, DOCX, XLSX, PPTX, TEX."
+          : allowPdf
+            ? "Allowed formats: JPEG, PNG, WEBP, PDF."
+            : "Allowed formats: JPEG, PNG, WEBP.",
+      );
       return false;
     }
 
-    const maxBytes = 15 * 1024 * 1024;
+    const maxBytes = 50 * 1024 * 1024;
     if (file.size > maxBytes) {
-      setError("File exceeds 15MB limit.");
+      setError("File exceeds 50MB limit.");
       return false;
     }
     return true;
@@ -291,7 +308,8 @@ export function AdminUpload({
         },
       });
 
-      const filePath = res.data.path || res.data.url;
+      const rawPath = res.data.url || res.data.path;
+      const filePath = rawPath && !rawPath.startsWith("http") && !rawPath.startsWith("/") ? `/${rawPath}` : rawPath;
       if (res.data.success && filePath) {
         onChange(filePath);
         setProgress(null);
@@ -344,17 +362,23 @@ export function AdminUpload({
   };
 
   const previewUrl = localPreview || (value ? getAssetUrl(value) : null);
-  const isValuePdf = (value?.toLowerCase().endsWith(".pdf") || false) && !localPreview;
+  const lowerValue = (value || "").split("?")[0].toLowerCase();
+  const isValuePdf = lowerValue.endsWith(".pdf") && !localPreview;
+  const isValueZip = (lowerValue.endsWith(".zip") || lowerValue.endsWith(".rar") || lowerValue.endsWith(".7z")) && !localPreview;
+  const isValueDoc = (lowerValue.endsWith(".docx") || lowerValue.endsWith(".doc") || lowerValue.endsWith(".xlsx") || lowerValue.endsWith(".pptx") || lowerValue.endsWith(".tex") || lowerValue.endsWith(".txt")) && !localPreview;
+  const isNonImageFile = isValuePdf || isValueZip || isValueDoc;
 
   return (
     <div className={`space-y-2 ${className}`}>
       {previewUrl ? (
         <div className={`relative group rounded-xl overflow-hidden border-2 border-amber-200 ${aspect} bg-slate-50 flex items-center justify-center shadow-inner`}>
-          {isValuePdf ? (
+          {isNonImageFile ? (
             <div className="flex flex-col items-center justify-center p-4 text-center">
-              <span className="text-2xl mb-1">📄</span>
-              <span className="text-xs font-bold text-slate-700 truncate max-w-[200px]">{value.split("/").pop()}</span>
-              <span className="text-[10px] text-emerald-600 font-semibold mt-1">PDF Attached</span>
+              <span className="text-2xl mb-1">{isValueZip ? "📦" : isValueDoc ? "📝" : "📄"}</span>
+              <span className="text-xs font-bold text-slate-700 truncate max-w-[240px]">{value.split("/").pop()}</span>
+              <span className="text-[10px] text-emerald-600 font-semibold mt-1">
+                {isValueZip ? "ZIP Archive Attached" : isValueDoc ? "Document Attached" : "PDF Attached"}
+              </span>
             </div>
           ) : (
             <img decoding="async" loading="lazy" src={previewUrl} className="w-full h-full object-cover" alt="Preview" />
@@ -390,7 +414,13 @@ export function AdminUpload({
         >
           <Upload className="w-8 h-8 text-amber-500 animate-bounce duration-1000" />
           <span className="text-xs font-semibold text-slate-600">{placeholder}</span>
-          <span className="text-[10px] text-slate-400">{allowPdf ? "JPEG, PNG, WEBP, PDF up to 15MB" : "JPEG, PNG, WEBP up to 15MB"}</span>
+          <span className="text-[10px] text-slate-400">
+            {allowDocuments
+              ? "Images, PDF, ZIP, DOCX, XLSX, PPTX up to 50MB"
+              : allowPdf
+                ? "JPEG, PNG, WEBP, PDF up to 50MB"
+                : "JPEG, PNG, WEBP up to 50MB"}
+          </span>
         </div>
       )}
 
@@ -414,7 +444,13 @@ export function AdminUpload({
         type="file"
         ref={fileInputRef}
         onChange={onFileSelect}
-        accept={allowPdf ? "image/jpeg,image/jpg,image/png,image/webp,application/pdf" : "image/jpeg,image/jpg,image/png,image/webp"}
+        accept={
+          allowDocuments
+            ? "image/jpeg,image/jpg,image/png,image/webp,application/pdf,.zip,application/zip,application/x-zip-compressed,.docx,.doc,.xlsx,.xls,.pptx,.ppt,.tex,.txt"
+            : allowPdf
+              ? "image/jpeg,image/jpg,image/png,image/webp,application/pdf"
+              : "image/jpeg,image/jpg,image/png,image/webp"
+        }
         className="hidden"
       />
     </div>

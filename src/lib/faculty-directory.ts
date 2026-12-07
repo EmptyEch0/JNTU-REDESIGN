@@ -77,6 +77,24 @@ function buildFacultyDirectory(): Map<string, FacultyAppointment[]> {
   return index;
 }
 
+export function getStaticFacultyDirectoryEntries(): FacultyAppointment[] {
+  if (!facultyDirectoryIndex) {
+    facultyDirectoryIndex = buildFacultyDirectory();
+  }
+  const seen = new Set<string>();
+  const all: FacultyAppointment[] = [];
+  for (const list of facultyDirectoryIndex.values()) {
+    for (const item of list) {
+      const key = `${item.deptSlug}:${item.facultyId}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        all.push(item);
+      }
+    }
+  }
+  return all;
+}
+
 export function resolveFacultyProfile(rawName: string, deptHint?: string): ResolvedFaculty | null {
   if (!rawName) return null;
   if (!facultyDirectoryIndex) {

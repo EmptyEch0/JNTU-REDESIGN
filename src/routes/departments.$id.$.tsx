@@ -55,7 +55,13 @@ function CustomDepartmentPage() {
 
       {/* Render Page Content via BlockRenderer */}
       {pageData && pageData.blocks && pageData.blocks.length > 0 ? (
-        <BlockRenderer blocks={pageData.blocks} />
+        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 sm:p-8 md:p-10">
+          <BlockRenderer blocks={pageData.blocks} />
+        </div>
+      ) : isLoading ? (
+        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-10 text-center text-sm text-slate-500">
+          Loading section content...
+        </div>
       ) : (
         <div className="text-center py-16 px-6 bg-slate-50 border border-slate-200/80 rounded-3xl space-y-3">
           <h3 className="text-xl font-bold text-slate-800 capitalize">

@@ -52,6 +52,9 @@ hod-credentials-*.txt
 *.pdf
 !public/documents/fees/*.pdf
 !public/documents/fees
+!public/documents/it
+!public/documents/it/*.pdf
+!public/documents/it/*.docx
 JNTUGV_Document_*
 JNTUGV_Login_Credentials.*
 JNTUGV_Department_URLs*

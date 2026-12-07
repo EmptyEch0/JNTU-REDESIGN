@@ -36,6 +36,11 @@ import {
   FileText,
   Download,
   Sparkles,
+  Layers,
+  HelpCircle,
+  Clock,
+  Lightbulb,
+  FolderKanban,
 } from "lucide-react";
 
 export const Route = createFileRoute("/departments/$id")({
@@ -204,8 +209,21 @@ function getNavIcon(iconName: string) {
       return <Download size={18} />;
     case "Sparkles":
       return <Sparkles size={18} />;
+    case "Layers":
+      return <Layers size={18} />;
+    case "HelpCircle":
+      return <HelpCircle size={18} />;
+    case "Clock":
+      return <Clock size={18} />;
+    case "Lightbulb":
+      return <Lightbulb size={18} />;
+    case "FolderKanban":
+      return <FolderKanban size={18} />;
     default:
-      return <span className="text-base">{iconName || "🎓"}</span>;
+      if (!iconName || /^[a-zA-Z0-9_-]+$/.test(iconName.trim())) {
+        return <FileText size={18} />;
+      }
+      return <span className="text-base">{iconName}</span>;
   }
 }
 

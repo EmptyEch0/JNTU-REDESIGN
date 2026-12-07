@@ -23,7 +23,7 @@ import {
 import libraryImg from "@/assets/library-interior.webp";
 import { SubNav } from "@/components/SubNav";
 import { STUDENT_SUBNAV } from "@/lib/site";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { getNotices, addNotice, deleteNotice } from "@/funcs/site.server";
 import { getAssetUrl } from "@/lib/assets";
 import { NoticesPushBanner } from "@/components/PushNotificationBanner";
@@ -35,8 +35,10 @@ import { Plus, Trash2 } from "lucide-react";
 
 export const Route = createFileRoute("/notices")({
   loader: async () => await getNotices(),
-  validateSearch: (s: Record<string, unknown>): { category?: string } =>
-    typeof s.category === "string" ? { category: s.category } : {},
+  validateSearch: (s: Record<string, unknown>): { category?: string; q?: string } => ({
+    ...(typeof s.category === "string" ? { category: s.category } : {}),
+    ...(typeof s.q === "string" && s.q.trim() ? { q: s.q } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Notices & Announcements — JNTU-GV CEV" },
@@ -73,11 +75,15 @@ function NoticesPage() {
   const { isAdmin, isEditMode } = useAdmin();
   const router = useRouter();
 
-  const { category } = Route.useSearch();
+  const { category, q } = Route.useSearch();
   const [activeCategory, setActiveCategory] = useState(
     categories.find((c) => c.toLowerCase() === category?.toLowerCase()) ?? "All",
   );
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(q ?? "");
+
+  useEffect(() => {
+    if (typeof q === "string") setSearchQuery(q);
+  }, [q]);
   const [previewNotice, setPreviewNotice] = useState<any | null>(null);
 
   // Modal State for Add Notice

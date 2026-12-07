@@ -552,7 +552,11 @@ export function VisualPageBuilder({
 
           if (subIdx !== undefined && Array.isArray(targetBlock.content[field])) {
             const updatedItems = [...targetBlock.content[field]];
-            updatedItems[subIdx] = { ...updatedItems[subIdx], image: url, url };
+            if (targetBlock.type === "documents") {
+              updatedItems[subIdx] = { ...updatedItems[subIdx], url };
+            } else {
+              updatedItems[subIdx] = { ...updatedItems[subIdx], image: url };
+            }
             updateBlockContent(blockId, { [field]: updatedItems });
           } else {
             updateBlockContent(blockId, { [field]: url });
@@ -786,9 +790,25 @@ function renderBlockInspector({
       {/* Documents Inspector */}
       {block.type === "documents" && (
         <div className="space-y-3">
-          <label className="text-muted-foreground block font-semibold">Document Files</label>
+          <label className="text-muted-foreground block font-semibold">Document / Archive Files</label>
           {(content.items || []).map((doc: any, idx: number) => (
             <div key={idx} className="p-3 bg-background border border-border rounded-2xl space-y-2 shadow-sm">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  File #{idx + 1}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const updated = (content.items || []).filter((_: any, i: number) => i !== idx);
+                    onUpdate({ items: updated });
+                  }}
+                  className="p-1 text-muted-foreground hover:text-rose-600 rounded transition-colors cursor-pointer"
+                  title="Remove document"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
               <input
                 type="text"
                 value={doc.title || ""}
@@ -800,6 +820,17 @@ function renderBlockInspector({
                 placeholder="Document Title"
                 className="w-full bg-muted/40 border border-border rounded-xl p-2 text-foreground font-semibold text-xs"
               />
+              <input
+                type="text"
+                value={doc.description || ""}
+                onChange={(e) => {
+                  const updated = [...content.items];
+                  updated[idx] = { ...updated[idx], description: e.target.value };
+                  onUpdate({ items: updated });
+                }}
+                placeholder="Short description (optional, e.g. Overleaf LaTeX ZIP)"
+                className="w-full bg-muted/40 border border-border rounded-xl p-2 text-foreground text-xs"
+              />
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -809,12 +840,13 @@ function renderBlockInspector({
                     updated[idx] = { ...updated[idx], url: e.target.value };
                     onUpdate({ items: updated });
                   }}
-                  placeholder="PDF / File URL"
+                  placeholder="PDF / ZIP / File URL"
                   className="w-full bg-muted/40 border border-border rounded-xl p-2 text-foreground text-xs"
                 />
                 <button
+                  type="button"
                   onClick={() => onOpenMedia("items", idx)}
-                  className="px-3 bg-primary hover:bg-primary/90 text-white rounded-xl text-xs font-semibold shrink-0 transition-colors"
+                  className="px-3 bg-primary hover:bg-primary/90 text-white rounded-xl text-xs font-semibold shrink-0 transition-colors cursor-pointer"
                 >
                   Browse
                 </button>
@@ -822,13 +854,14 @@ function renderBlockInspector({
             </div>
           ))}
           <button
+            type="button"
             onClick={() => {
-              const updated = [...(content.items || []), { title: "New Document PDF", url: "" }];
+              const updated = [...(content.items || []), { title: "New Document / Archive", description: "", url: "" }];
               onUpdate({ items: updated });
             }}
-            className="w-full py-2 bg-primary hover:bg-primary/90 text-white rounded-xl font-semibold text-xs transition-colors"
+            className="w-full py-2 bg-primary hover:bg-primary/90 text-white rounded-xl font-semibold text-xs transition-colors cursor-pointer"
           >
-            + Add Document
+            + Add Document / ZIP
           </button>
         </div>
       )}

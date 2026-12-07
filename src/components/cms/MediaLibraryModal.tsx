@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, Upload, Check, Search, Image as ImageIcon, FileText } from "lucide-react";
+import { X, Upload, Check, Search, Image as ImageIcon, FileText, FileArchive } from "lucide-react";
 import { AdminUpload } from "@/components/AdminEditPanel";
 import { toast } from "sonner";
 import { SafeImage } from "@/components/SafeImage";
@@ -13,6 +13,11 @@ interface MediaLibraryModalProps {
 
 // Preset media asset suggestions from local assets
 const RECENT_ASSETS = [
+  { name: "IT Project Report Guidelines 2026 (PDF)", url: "/documents/it/01_JNTUGV_IT_Report_Guidelines_2026.pdf" },
+  { name: "IT Report Sample Covers & Colour Code (PDF)", url: "/documents/it/02_Sample_Covers_Colour_Code.pdf" },
+  { name: "IT Overleaf LaTeX Report Template (.zip)", url: "/documents/it/03_JNTUGV_IT_Report_Template_Overleaf.zip" },
+  { name: "IT Sample B.Tech Project Report Output (PDF)", url: "/documents/it/04_Template_Sample_Output_BTech.pdf" },
+  { name: "IT Project Report Guidelines 2026 (.docx)", url: "/documents/it/01_JNTUGV_IT_Report_Guidelines_2026.docx" },
   { name: "Campus Main Building", url: "/local-assets/uploads/photo-gallery/IMG_6832.JPG" },
   { name: "Cultural Celebrations", url: "/local-assets/uploads/photo-gallery/IMG_6840.JPG" },
   { name: "Advanced Engineering Labs", url: "/local-assets/uploads/photo-gallery/IMG_6844.JPG" },
@@ -89,20 +94,23 @@ export function MediaLibraryModal({
             <div className="space-y-4 text-center">
               <div className="p-8 border-2 border-dashed border-border rounded-2xl bg-muted/20 space-y-3">
                 <Upload className="h-8 w-8 mx-auto text-primary" />
-                <h4 className="font-bold text-sm text-foreground">Upload Image or PDF</h4>
+                <h4 className="font-bold text-sm text-foreground">
+                  Upload Image, PDF, Word (.docx), or Archive (.zip)
+                </h4>
                 <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                  Files are saved into organized university media folders for instant referencing.
+                  Files are saved into organized university media folders for instant downloading and embedding.
                 </p>
 
                 <AdminUpload
                   value={uploadedUrl}
                   onChange={(url) => {
                     setUploadedUrl(url);
-                    toast.success("File uploaded to media library!");
                   }}
+                  allowPdf={allowedType !== "image"}
+                  allowDocuments={allowedType !== "image"}
                   module="departments"
                   category="media"
-                  placeholder="Choose PDF or Image file"
+                  placeholder="Choose Image, PDF, ZIP, or DOCX file"
                   className="max-w-md mx-auto"
                 />
               </div>
@@ -139,7 +147,10 @@ export function MediaLibraryModal({
               {/* Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {filteredAssets.map((asset, idx) => {
-                  const isPdf = asset.url.endsWith(".pdf");
+                  const lower = asset.url.toLowerCase();
+                  const isPdf = lower.endsWith(".pdf");
+                  const isZip = lower.endsWith(".zip");
+                  const isDocx = lower.endsWith(".docx") || lower.endsWith(".doc");
                   return (
                     <div
                       key={idx}
@@ -154,6 +165,16 @@ export function MediaLibraryModal({
                           <div className="text-center p-2 text-muted-foreground">
                             <FileText className="h-7 w-7 mx-auto text-primary mb-1" />
                             <span className="text-[10px] font-bold uppercase">PDF Document</span>
+                          </div>
+                        ) : isZip ? (
+                          <div className="text-center p-2 text-muted-foreground">
+                            <FileArchive className="h-7 w-7 mx-auto text-indigo-600 mb-1" />
+                            <span className="text-[10px] font-bold uppercase">ZIP / Overleaf</span>
+                          </div>
+                        ) : isDocx ? (
+                          <div className="text-center p-2 text-muted-foreground">
+                            <FileText className="h-7 w-7 mx-auto text-emerald-600 mb-1" />
+                            <span className="text-[10px] font-bold uppercase">Word (.docx)</span>
                           </div>
                         ) : (
                           <SafeImage

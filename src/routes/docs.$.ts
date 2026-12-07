@@ -53,12 +53,27 @@ export const Route = createFileRoute("/docs/$")({
             contentType = "image/png";
           } else if (extension === ".webp") {
             contentType = "image/webp";
+          } else if (extension === ".zip") {
+            contentType = "application/zip";
+          } else if (extension === ".docx") {
+            contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+          } else if (extension === ".doc") {
+            contentType = "application/msword";
+          } else if (extension === ".xlsx") {
+            contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+          } else if (extension === ".pptx") {
+            contentType = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
           }
+
+          const forceDownload =
+            url.searchParams.get("download") === "1" ||
+            url.searchParams.get("download") === "true" ||
+            [".zip", ".docx", ".doc", ".xlsx", ".pptx"].includes(extension);
 
           return new Response(fileBuffer, {
             headers: {
               "Content-Type": contentType,
-              "Content-Disposition": `inline; filename="${path.basename(diskPath)}"`,
+              "Content-Disposition": `${forceDownload ? "attachment" : "inline"}; filename="${path.basename(diskPath)}"`,
               "Cache-Control": "public, max-age=31536000",
             },
           });

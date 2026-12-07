@@ -38,7 +38,7 @@ export const Route = createFileRoute("/local-assets/uploads/$")({
           // Determine Content-Type header based on extension
           const extension = path.extname(diskPath).toLowerCase();
           let contentType = "application/octet-stream";
-          
+
           if (extension === ".jpg" || extension === ".jpeg") {
             contentType = "image/jpeg";
           } else if (extension === ".png") {
@@ -49,14 +49,34 @@ export const Route = createFileRoute("/local-assets/uploads/$")({
             contentType = "image/svg+xml";
           } else if (extension === ".pdf") {
             contentType = "application/pdf";
+          } else if (extension === ".zip") {
+            contentType = "application/zip";
+          } else if (extension === ".docx") {
+            contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+          } else if (extension === ".doc") {
+            contentType = "application/msword";
+          } else if (extension === ".xlsx") {
+            contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+          } else if (extension === ".pptx") {
+            contentType = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+          } else if (extension === ".txt" || extension === ".tex") {
+            contentType = "text/plain; charset=utf-8";
           }
 
-          return new Response(fileBuffer, {
-            headers: {
-              "Content-Type": contentType,
-              "Cache-Control": "public, max-age=31536000",
-            },
-          });
+          const forceDownload =
+            url.searchParams.get("download") === "1" ||
+            url.searchParams.get("download") === "true" ||
+            [".zip", ".docx", ".doc", ".xlsx", ".pptx"].includes(extension);
+
+          const headers: Record<string, string> = {
+            "Content-Type": contentType,
+            "Cache-Control": "public, max-age=31536000",
+          };
+          if (forceDownload) {
+            headers["Content-Disposition"] = `attachment; filename="${path.basename(diskPath)}"`;
+          }
+
+          return new Response(fileBuffer, { headers });
         } catch (error: any) {
           console.error("Local asset serve error:", error);
           return new Response("Internal Server Error", { status: 500 });

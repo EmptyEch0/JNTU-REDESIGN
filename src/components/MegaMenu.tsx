@@ -1,13 +1,15 @@
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import {
-  Menu, X, ChevronDown, ChevronRight, GraduationCap, Search, CornerDownLeft, FileText, ArrowRight,
+  Menu, X, ChevronDown, ChevronRight, GraduationCap, Search, FileText, ArrowRight,
   Users, ShieldCheck, BookOpen, Building2, Landmark, Award, Globe, Compass, Plane,
   Sparkles, Clock, Download, Home, HeartPulse, Library, Trophy, Briefcase,
   Microscope, Heart, Info, MapPin, Layers, Scale, Lightbulb, Users2, FileCode, Activity,
-  Cpu, Wifi, Radio, Zap, Cog, Hammer, FlaskConical, Sigma, LineChart, Calendar
+  Cpu, Wifi, Radio, Zap, Cog, Hammer, FlaskConical, Calendar
 } from "lucide-react";
-import { NAV, SEARCH_INDEX, SITE } from "@/lib/site";
+import { NAV } from "@/lib/site";
+import { GlobalSearchModal } from "@/components/GlobalSearchModal";
+import { OPEN_GLOBAL_SEARCH_EVENT, type SearchCategory } from "@/lib/global-search";
 import { uploadUrl } from "@/lib/assets";
 import { useAdmin } from "@/context/AdminContext";
 import { NoticeTicker } from "@/components/NoticeTicker";
@@ -68,19 +70,18 @@ function getItemIcon(label: string) {
 }
 
 export function MegaMenu() {
-  const { isAdmin } = useAdmin() || {};
+  useAdmin();
   const [scrolled, setScrolled] = useState(false);
   const [openIdx, setOpenIdx] = useState<number | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [activeResult, setActiveResult] = useState(0);
+  const [searchCategory, setSearchCategory] = useState<SearchCategory>("all");
   const [expandedMobileCategory, setExpandedMobileCategory] = useState<string | null>(null);
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const navigate = useNavigate();
+  const locationSearch = useRouterState({ select: (s) => s.location.search }) as Record<string, any>;
   const islandRef = useRef<HTMLDivElement>(null);
   const mobileDrawerRef = useRef<HTMLDivElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -113,8 +114,56 @@ export function MegaMenu() {
     setOpenIdx(null);
     setSearchOpen(false);
     setQuery("");
+    setSearchCategory("all");
     setExpandedMobileCategory(null);
   }, [path]);
+
+  // Handle ?search=... query param (e.g. redirect from 404 search bar)
+  useEffect(() => {
+    let urlQuery = typeof locationSearch?.search === "string" ? locationSearch.search : "";
+    if (!urlQuery && typeof window !== "undefined") {
+      urlQuery = new URLSearchParams(window.location.search).get("search") || "";
+    }
+    if (urlQuery.trim()) {
+      setQuery(urlQuery.trim());
+      setSearchCategory("all");
+      setSearchOpen(true);
+      setMobileOpen(false);
+      setOpenIdx(null);
+      if (typeof window !== "undefined") {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete("search");
+        window.history.replaceState({}, "", cleanUrl.pathname + (cleanUrl.search || ""));
+      }
+    }
+  }, [locationSearch?.search]);
+
+  // Global Ctrl/Cmd+K shortcut & custom open-search event listener
+  useEffect(() => {
+    const onGlobalKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOpenIdx(null);
+        setMobileOpen(false);
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    const onOpenEvent = (e: Event) => {
+      const detail = (e as CustomEvent<{ query?: string; category?: SearchCategory }>).detail;
+      setOpenIdx(null);
+      setMobileOpen(false);
+      if (detail?.query !== undefined) setQuery(detail.query);
+      if (detail?.category) setSearchCategory(detail.category);
+      else setSearchCategory("all");
+      setSearchOpen(true);
+    };
+    document.addEventListener("keydown", onGlobalKey);
+    window.addEventListener(OPEN_GLOBAL_SEARCH_EVENT, onOpenEvent);
+    return () => {
+      document.removeEventListener("keydown", onGlobalKey);
+      window.removeEventListener(OPEN_GLOBAL_SEARCH_EVENT, onOpenEvent);
+    };
+  }, []);
 
   const closeAll = () => {
     setOpenIdx(null);
@@ -122,17 +171,23 @@ export function MegaMenu() {
     setSearchOpen(false);
   };
 
-  // Click outside + Escape
+  // Click outside + Escape for dropdown/mobile drawer
   useEffect(() => {
-    if (openIdx === null && !mobileOpen && !searchOpen) return;
+    if (openIdx === null && !mobileOpen) return;
     const onClick = (e: MouseEvent) => {
       const target = e.target as Node;
       const insideIsland = islandRef.current?.contains(target);
       const insideDrawer = mobileDrawerRef.current?.contains(target);
-      if (!insideIsland && !insideDrawer) closeAll();
+      if (!insideIsland && !insideDrawer) {
+        setOpenIdx(null);
+        setMobileOpen(false);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeAll();
+      if (e.key === "Escape") {
+        setOpenIdx(null);
+        setMobileOpen(false);
+      }
     };
     document.addEventListener("mousedown", onClick);
     document.addEventListener("keydown", onKey);
@@ -140,38 +195,14 @@ export function MegaMenu() {
       document.removeEventListener("mousedown", onClick);
       document.removeEventListener("keydown", onKey);
     };
-  }, [openIdx, mobileOpen, searchOpen]);
-
-  // Focus the input when search opens
-  useEffect(() => {
-    if (searchOpen) {
-      setTimeout(() => searchInputRef.current?.focus(), 80);
-    } else {
-      setQuery("");
-      setActiveResult(0);
-    }
-  }, [searchOpen]);
-
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return SEARCH_INDEX.slice(0, 8);
-    return SEARCH_INDEX.filter(
-      (r) =>
-        r.label.toLowerCase().includes(q) ||
-        r.group.toLowerCase().includes(q) ||
-        (r.keywords ?? "").toLowerCase().includes(q),
-    ).slice(0, 8);
-  }, [query]);
+  }, [openIdx, mobileOpen]);
 
   const expanded = scrolled || openIdx !== null || mobileOpen || searchOpen;
 
-  const handleResultSelect = (to: string) => {
-    closeAll();
-    if (to.startsWith("http://") || to.startsWith("https://") || to.startsWith("//")) {
-      window.open(to, "_blank", "noopener,noreferrer");
-    } else {
-      navigate({ to });
-    }
+  const openSearchModal = () => {
+    setOpenIdx(null);
+    setMobileOpen(false);
+    setSearchOpen(true);
   };
 
   return (
@@ -472,14 +503,29 @@ export function MegaMenu() {
                 href={uploadUrl("2020/08/UGC-1-747x1024-1.pdf")}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`inline-flex items-center gap-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-white/70 hover:text-white transition-all ${expanded ? "px-4 py-2 text-sm font-semibold" : "px-3 py-1.5 text-[11px] font-bold"
+                className={`inline-flex items-center gap-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-white/70 hover:text-white transition-all ${expanded ? "px-3.5 py-2 text-xs font-semibold" : "px-3 py-1.5 text-[11px] font-bold"
                   }`}
                 aria-label="UGC Certificate"
               >
                 <FileText className="h-3 w-3" />
-                {expanded && <span>UGC 2(f) & 12(B)</span>}
+                {expanded && <span className="hidden xl:inline">UGC 2(f) & 12(B)</span>}
+                {expanded && <span className="xl:hidden">UGC</span>}
               </a>
 
+              <button
+                type="button"
+                onClick={openSearchModal}
+                className={`inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white/85 hover:text-white transition-all cursor-pointer ${expanded ? "px-3.5 py-2 text-xs font-semibold" : "px-3 py-1.5 text-[11px] font-bold"
+                  }`}
+                aria-label="Search website (Ctrl+K)"
+                title="Search pages, departments, faculty, notices (Ctrl+K)"
+              >
+                <Search className="h-3.5 w-3.5 text-cyan-300" />
+                <span className="hidden xl:inline">Search</span>
+                <kbd className="hidden 2xl:inline-flex items-center text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-white/65">
+                  ⌘K
+                </kbd>
+              </button>
             </div>
 
             {/* Spacer for balance */}
@@ -487,6 +533,14 @@ export function MegaMenu() {
 
             {/* Mobile actions */}
             <div className="lg:hidden ml-auto flex items-center gap-1">
+              <button
+                type="button"
+                className="p-2 text-white/90 hover:text-white rounded-full hover:bg-white/10 active:scale-95 transition-transform cursor-pointer"
+                onClick={openSearchModal}
+                aria-label="Search website"
+              >
+                <Search className="h-4.5 w-4.5 text-cyan-300" />
+              </button>
 
               <button
                 className="p-2 text-white rounded-full hover:bg-white/10 active:scale-95 transition-transform"
@@ -539,6 +593,16 @@ export function MegaMenu() {
           {/* Scrollable body */}
           <div className="flex-1 overflow-y-auto overscroll-contain no-scrollbar px-3.5 pt-3.5 pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))] pointer-events-auto touch-pan-y bg-slate-50">
             <div className="space-y-3">
+              {/* Mobile Search Trigger */}
+              <button
+                type="button"
+                onClick={openSearchModal}
+                className="w-full flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-white border border-slate-200 text-slate-500 hover:border-blue-300 text-xs font-medium shadow-2xs transition-all cursor-pointer text-left"
+              >
+                <Search className="w-4 h-4 text-blue-600 shrink-0" />
+                <span>Search pages, departments, faculty, notices...</span>
+              </button>
+
               {/* 1. Quick Category Chips Scroll Bar */}
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 pt-0.5 px-0.5 pointer-events-auto touch-pan-x flex-nowrap">
                 {NAV.filter((item) => item.label !== "Home").map((item) => {
@@ -764,6 +828,15 @@ export function MegaMenu() {
           </div>
         </div>
       )}
+
+      <GlobalSearchModal
+        open={searchOpen}
+        query={query}
+        onQueryChange={setQuery}
+        category={searchCategory}
+        onCategoryChange={setSearchCategory}
+        onClose={() => setSearchOpen(false)}
+      />
     </header>
   );
 }

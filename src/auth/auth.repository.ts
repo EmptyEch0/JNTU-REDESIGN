@@ -1,6 +1,6 @@
 import { db } from "../db";
 import { admins, adminSessions, adminAuditLogs } from "../db/schema";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 
 export interface NewAdmin {
   name: string;
@@ -33,6 +33,14 @@ export class AuthRepository {
       .select()
       .from(admins)
       .where(eq(admins.email, email.toLowerCase().trim()));
+    return admin || null;
+  }
+
+  async findAdminById(adminId: string) {
+    const [admin] = await db
+      .select()
+      .from(admins)
+      .where(eq(admins.adminId, adminId));
     return admin || null;
   }
 
@@ -100,6 +108,32 @@ export class AuthRepository {
     return admin || null;
   }
 
+  async updateAdmin(
+    adminId: string,
+    data: {
+      name?: string;
+      role?: string;
+      authProvider?: string;
+      authorizedDepts?: string[];
+      passwordHash?: string | null;
+    },
+  ) {
+    const [admin] = await db
+      .update(admins)
+      .set(data)
+      .where(eq(admins.adminId, adminId))
+      .returning({
+        adminId: admins.adminId,
+        name: admins.name,
+        email: admins.email,
+        role: admins.role,
+        authProvider: admins.authProvider,
+        authorizedDepts: admins.authorizedDepts,
+        createdAt: admins.createdAt,
+      });
+    return admin || null;
+  }
+
   async listAdmins() {
     return db
       .select({
@@ -110,6 +144,7 @@ export class AuthRepository {
         authProvider: admins.authProvider,
         authorizedDepts: admins.authorizedDepts,
         createdAt: admins.createdAt,
+        hasPassword: sql<boolean>`${admins.passwordHash} IS NOT NULL`,
       })
       .from(admins)
       .orderBy(asc(admins.name));

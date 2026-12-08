@@ -1,8 +1,14 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAdmin } from "@/context/AdminContext";
-import { listAdminsForManagement, createAdminAccount, deleteAdminAccount } from "@/auth/auth.server";
+import {
+  listAdminsForManagement,
+  createAdminAccount,
+  updateAdminAccount,
+  deleteAdminAccount,
+  getCurrentAdmin,
+} from "@/auth/auth.server";
 import { setHodPasswordByAdmin } from "@/auth/hodAuth.server";
 import { listFacultyLoginsByDept, setFacultyCredentials, createFacultyWithLogin } from "@/lib/facultyAuth";
 import { getDepartments } from "@/lib/departments";
@@ -18,6 +24,7 @@ import {
   KeyRound,
   Link2,
   Mail,
+  Pencil,
   Search,
   Shield,
   UserCircle2,
@@ -134,6 +141,12 @@ function AdminUsersPage() {
     enabled: isAdmin,
   });
 
+  const { data: currentAdmin } = useQuery({
+    queryKey: ["current-admin-profile"],
+    queryFn: () => getCurrentAdmin(),
+    enabled: isAdmin,
+  });
+
   const sortedDepts = useMemo(
     () => (depts || []).slice().sort((a: any, b: any) => a.name.localeCompare(b.name)),
     [depts],
@@ -196,6 +209,7 @@ function AdminUsersPage() {
           <AdminsPanel
             enabled={isSuperAdmin}
             depts={sortedDepts}
+            currentEmail={currentAdmin?.email}
             queryClient={queryClient}
           />
         )}
@@ -237,6 +251,22 @@ function AdminsPanel({
 }) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [adminToDelete, setAdminToDelete] = useState<{ adminId: string; name: string; email: string } | null>(null);
+  const [editingAdmin, setEditingAdmin] = useState<{
+    adminId: string;
+    name: string;
+    email: string;
+    role: string;
+    authProvider: string;
+    authorizedDepts: string[];
+    hasPassword?: boolean;
+  } | null>(null);
+
+  // Edit form fields
+  const [editName, setEditName] = useState("");
+  const [editRole, setEditRole] = useState<"super_admin" | "department_admin">("department_admin");
+  const [editAuthProvider, setEditAuthProvider] = useState<"email" | "google">("email");
+  const [editDepts, setEditDepts] = useState<string[]>([]);
+  const [editPassword, setEditPassword] = useState("");
 
   // Form fields for new admin
   const [name, setName] = useState("");
@@ -286,6 +316,51 @@ function AdminsPanel({
     onError: (err: any) => toast.error(err?.message || "Failed to remove administrator."),
   });
 
+  const updateMutation = useMutation({
+    mutationFn: () =>
+      updateAdminAccount({
+        data: {
+          adminId: editingAdmin!.adminId,
+          name: editName.trim(),
+          role: editRole,
+          authProvider: editAuthProvider,
+          authorizedDepts: editRole === "department_admin" ? editDepts : [],
+          newPassword: editPassword.trim() || undefined,
+        },
+      }),
+    onSuccess: () => {
+      toast.success("Administrator account updated.");
+      setEditingAdmin(null);
+      setEditPassword("");
+      queryClient.invalidateQueries({ queryKey: ["admin-users-list"] });
+      queryClient.invalidateQueries({ queryKey: ["current-admin-profile"] });
+    },
+    onError: (err: any) => toast.error(err?.message || "Failed to update administrator."),
+  });
+
+  const openEditAdminModal = (admin: {
+    adminId: string;
+    name: string;
+    email: string;
+    role: string;
+    authProvider: string;
+    authorizedDepts: string[];
+    hasPassword?: boolean;
+  }) => {
+    setEditingAdmin(admin);
+    setEditName(admin.name);
+    setEditRole(admin.role === "super_admin" ? "super_admin" : "department_admin");
+    setEditAuthProvider(admin.authProvider === "google" ? "google" : "email");
+    setEditDepts(Array.isArray(admin.authorizedDepts) ? admin.authorizedDepts : []);
+    setEditPassword("");
+  };
+
+  const toggleEditDeptSelection = (slug: string) => {
+    setEditDepts((prev) =>
+      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug],
+    );
+  };
+
   const toggleDeptSelection = (slug: string) => {
     setSelectedDepts((prev) =>
       prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]
@@ -324,14 +399,23 @@ function AdminsPanel({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setIsAddModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold transition-all shadow-xs cursor-pointer self-start sm:self-auto"
-          >
-            <UserPlus size={14} />
-            <span>+ Add New Admin</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <Link
+              to="/admin-account-settings"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-border bg-white hover:bg-slate-50 text-ink text-xs font-bold transition-all"
+            >
+              <KeyRound size={14} className="text-primary" />
+              <span>My Password</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setIsAddModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold transition-all shadow-xs cursor-pointer"
+            >
+              <UserPlus size={14} />
+              <span>+ Add New Admin</span>
+            </button>
+          </div>
         </div>
 
         <div className="divide-y divide-border">
@@ -367,6 +451,16 @@ function AdminsPanel({
                   <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-muted text-muted-foreground border border-border">
                     {admin.authProvider}
                   </span>
+
+                  <button
+                    type="button"
+                    onClick={() => openEditAdminModal(admin)}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:bg-primary/5 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+                    title="Edit administrator role, access, or password"
+                  >
+                    <Pencil size={13} />
+                    <span>Edit / Password</span>
+                  </button>
 
                   {!isSelf && (
                     <button
@@ -532,6 +626,155 @@ function AdminsPanel({
                     className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-50 transition-colors shadow-xs cursor-pointer disabled:cursor-not-allowed"
                   >
                     {createMutation.isPending ? "Creating…" : "Create Administrator"}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ─── EDIT ADMIN MODAL ─── */}
+      <AnimatePresence>
+        {editingAdmin && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+            onClick={() => setEditingAdmin(null)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg bg-card rounded-3xl p-6 shadow-2xl border border-border space-y-5 max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-border">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                    <KeyRound size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-base font-bold text-ink truncate">Edit Administrator</h3>
+                    <p className="text-xs text-muted-foreground truncate">{editingAdmin.email}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingAdmin(null)}
+                  className="p-1.5 text-muted-foreground hover:text-ink hover:bg-muted rounded-xl transition-colors cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <form
+                className="space-y-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  updateMutation.mutate();
+                }}
+              >
+                <SettingsField label="Full Name" required>
+                  <TextInput
+                    accent="admin"
+                    value={editName}
+                    onChange={setEditName}
+                    required
+                  />
+                </SettingsField>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <SettingsField label="Role" required>
+                    <select
+                      className="w-full rounded-xl border border-border bg-white px-3.5 py-3 text-sm font-medium disabled:opacity-60"
+                      value={editRole}
+                      disabled={editingAdmin.email.toLowerCase() === (currentEmail || "").toLowerCase()}
+                      onChange={(e) => setEditRole(e.target.value as any)}
+                    >
+                      <option value="department_admin">Department Admin</option>
+                      <option value="super_admin">Super Admin</option>
+                    </select>
+                  </SettingsField>
+
+                  <SettingsField label="Authentication Provider" required>
+                    <select
+                      className="w-full rounded-xl border border-border bg-white px-3.5 py-3 text-sm font-medium"
+                      value={editAuthProvider}
+                      onChange={(e) => setEditAuthProvider(e.target.value as any)}
+                    >
+                      <option value="email">Email & Password</option>
+                      <option value="google">Google Sign-In</option>
+                    </select>
+                  </SettingsField>
+                </div>
+
+                {editRole === "department_admin" && (
+                  <div className="space-y-2 p-3 bg-sand/30 rounded-2xl border border-border">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
+                      Authorized Departments
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {depts.map((d) => (
+                        <label
+                          key={d.id}
+                          className="flex items-center gap-2 p-2 rounded-xl border border-border bg-white text-xs font-semibold cursor-pointer hover:bg-sand/20"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={editDepts.includes(d.slug || d.id)}
+                            onChange={() => toggleEditDeptSelection(d.slug || d.id)}
+                            className="rounded text-primary focus:ring-primary"
+                          />
+                          <span className="uppercase text-[11px] truncate">{d.slug || d.name}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <SettingsField
+                  label={
+                    editAuthProvider === "email" && !editingAdmin.hasPassword
+                      ? "Set Password"
+                      : "New Password (optional)"
+                  }
+                  required={editAuthProvider === "email" && !editingAdmin.hasPassword}
+                  hint={
+                    editAuthProvider === "google"
+                      ? "Google Sign-In accounts sign in via Google OAuth (or set a password and switch provider to Email & Password)."
+                      : "Leave blank to keep the current password, or enter 12+ characters with upper, lower, number, and symbol."
+                  }
+                >
+                  <PasswordInput
+                    accent="admin"
+                    value={editPassword}
+                    onChange={setEditPassword}
+                    required={editAuthProvider === "email" && !editingAdmin.hasPassword}
+                    showStrength={Boolean(editPassword)}
+                    placeholder={
+                      editingAdmin.hasPassword
+                        ? "Leave blank to keep existing password"
+                        : "Enter new password (12+ chars)"
+                    }
+                  />
+                </SettingsField>
+
+                {editPassword && <PasswordRulesChecklist password={editPassword} minLength={12} />}
+
+                <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
+                  <button
+                    type="button"
+                    onClick={() => setEditingAdmin(null)}
+                    className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={updateMutation.isPending || !editName.trim()}
+                    className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-50 transition-colors shadow-xs cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    {updateMutation.isPending ? "Saving…" : "Save Changes"}
                   </button>
                 </div>
               </form>

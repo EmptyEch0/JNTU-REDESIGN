@@ -1,6 +1,22 @@
 import { createServerFn } from "@tanstack/react-start";
 import { redirect } from "@tanstack/react-router";
 
+function assertStrongAdminPassword(password: string, label = "Password") {
+  if (!password || password.length < 12) {
+    throw new Error(`${label} must be at least 12 characters`);
+  }
+  if (
+    !/[A-Z]/.test(password) ||
+    !/[a-z]/.test(password) ||
+    !/[0-9]/.test(password) ||
+    !/[^A-Za-z0-9]/.test(password)
+  ) {
+    throw new Error(
+      `${label} must include an uppercase letter, a lowercase letter, a digit, and a symbol`,
+    );
+  }
+}
+
 async function getRequestContext() {
   const server = await import("@tanstack/react-start/server");
   const userAgent = (typeof server.getRequestHeader === "function" ? server.getRequestHeader("user-agent") : null) || null;
@@ -166,19 +182,7 @@ export const changeAdminCredentials = createServerFn({
     }
 
     if (!currentPassword) throw new Error("Current password is required");
-    if (newPassword.length < 12) {
-      throw new Error("New password must be at least 12 characters");
-    }
-    if (
-      !/[A-Z]/.test(newPassword) ||
-      !/[a-z]/.test(newPassword) ||
-      !/[0-9]/.test(newPassword) ||
-      !/[^A-Za-z0-9]/.test(newPassword)
-    ) {
-      throw new Error(
-        "New password must include an uppercase letter, a lowercase letter, a digit, and a symbol",
-      );
-    }
+    assertStrongAdminPassword(newPassword, "New password");
 
     const isValid = await authService.verifyPassword(currentPassword, admin.passwordHash);
     if (!isValid) throw new Error("Current password is incorrect");
@@ -254,10 +258,8 @@ export const createAdminAccount = createServerFn({
 
     let passwordHash: string | null = null;
     if (authProvider === "email") {
-      if (!password || password.length < 12) {
-        throw new Error("Initial password must be at least 12 characters");
-      }
-      passwordHash = await authService.hashPassword(password);
+      assertStrongAdminPassword(password || "", "Initial password");
+      passwordHash = await authService.hashPassword(password!);
     }
 
     const newAdmin = await authRepository.createAdmin({
@@ -278,6 +280,77 @@ export const createAdminAccount = createServerFn({
     });
 
     return { success: true, admin: newAdmin };
+  });
+
+export const updateAdminAccount = createServerFn({
+  method: "POST",
+})
+  .validator(
+    (d: {
+      adminId: string;
+      name: string;
+      role: "super_admin" | "department_admin";
+      authProvider: "email" | "google";
+      authorizedDepts?: string[];
+      newPassword?: string;
+    }) => d,
+  )
+  .handler(async ({ data }) => {
+    const { adminId, name, role, authProvider, authorizedDepts = [], newPassword } = data;
+    const { userAgent, ipAddress } = await getRequestContext();
+    const { authService } = await import("./auth.service");
+    const { authRepository } = await import("./auth.repository");
+    const { getCookie } = await import("@tanstack/react-start/server");
+
+    const token = getCookie("admin_session_token");
+    if (!token) throw new Error("Unauthorized");
+
+    const currentAdmin = await authService.validateSession(token, ipAddress, userAgent);
+    if (!currentAdmin || currentAdmin.role !== "super_admin") {
+      throw new Error("Only super administrators can update administrator accounts.");
+    }
+
+    if (!name || !name.trim()) throw new Error("Name is required");
+
+    const target = await authRepository.findAdminById(adminId);
+    if (!target) throw new Error("Administrator not found");
+
+    if (target.adminId === currentAdmin.adminId && role !== "super_admin") {
+      throw new Error("You cannot remove your own super admin role.");
+    }
+
+    const trimmedPassword = newPassword?.trim() || "";
+    const updates: {
+      name: string;
+      role: string;
+      authProvider: string;
+      authorizedDepts: string[];
+      passwordHash?: string;
+    } = {
+      name: name.trim(),
+      role,
+      authProvider,
+      authorizedDepts: role === "department_admin" ? authorizedDepts : [],
+    };
+
+    if (trimmedPassword) {
+      assertStrongAdminPassword(trimmedPassword, "New password");
+      updates.passwordHash = await authService.hashPassword(trimmedPassword);
+    } else if (authProvider === "email" && !target.passwordHash) {
+      throw new Error("Set a password (12+ chars) when switching to Email & Password sign-in.");
+    }
+
+    const updated = await authRepository.updateAdmin(adminId, updates);
+
+    await authService.logAction({
+      adminId: currentAdmin.adminId,
+      action: trimmedPassword ? "ADMIN_UPDATED_WITH_PASSWORD" : "ADMIN_UPDATED",
+      ipAddress,
+      userAgent,
+      details: `Updated admin ${target.email} (role: ${role}, provider: ${authProvider}${trimmedPassword ? ", password updated" : ""})`,
+    });
+
+    return { success: true, admin: updated };
   });
 
 export const deleteAdminAccount = createServerFn({

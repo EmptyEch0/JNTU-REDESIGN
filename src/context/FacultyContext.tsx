@@ -6,6 +6,7 @@ const ONE_HOUR_MS = 60 * 60 * 1000; // 1 Hour (3,600,000 ms)
 interface FacultyContextType {
   facultyId: number | null;
   isFacultyLoggedIn: boolean;
+  isAuthLoading: boolean;
   timedOutFaculty: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; deptSlug?: string; facultyId?: number }>;
   logout: () => Promise<void>;
@@ -17,6 +18,7 @@ const FacultyContext = createContext<FacultyContextType | null>(null);
 
 export const FacultyProvider = ({ children }: { children: React.ReactNode }) => {
   const [facultyId, setFacultyId] = useState<number | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [timedOutFaculty, setTimedOutFaculty] = useState(false);
 
   const dismissFacultyTimeout = () => {
@@ -79,6 +81,8 @@ export const FacultyProvider = ({ children }: { children: React.ReactNode }) => 
         }
       } catch (e) {
         console.error("Failed to restore faculty session:", e);
+      } finally {
+        setIsAuthLoading(false);
       }
     };
     init();
@@ -129,6 +133,7 @@ export const FacultyProvider = ({ children }: { children: React.ReactNode }) => 
       value={{ 
         facultyId, 
         isFacultyLoggedIn: facultyId !== null, 
+        isAuthLoading,
         timedOutFaculty, 
         login, 
         logout, 

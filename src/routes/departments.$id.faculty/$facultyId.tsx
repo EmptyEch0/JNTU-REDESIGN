@@ -15,7 +15,7 @@ import {
 import { getAssetUrl } from "@/lib/assets";
 import { SafeImage } from "@/components/SafeImage";
 import { PersonAvatarUpload, AdminUpload } from "@/components/AdminEditPanel";
-import { PasswordInput, TextInput } from "@/components/AccountSettingsLayout";
+import { PasswordInput, PasswordRulesChecklist, TextInput } from "@/components/AccountSettingsLayout";
 import axios from "axios";
 import {
   DEPARTMENT_EXPLICIT_FACULTY_PROFILES,
@@ -393,10 +393,10 @@ function FacultyDetailProfilePage() {
               <Link
                 to="/faculty-account-settings"
                 className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer"
-                title="Manage login email and password"
+                title="Edit your password and login email"
               >
                 <KeyRound size={14} className="text-slate-600" />
-                <span>Account Settings</span>
+                <span>Edit Password & Login</span>
               </Link>
               <button
                 type="button"
@@ -505,6 +505,10 @@ function FacultyDetailProfilePage() {
         <FacultyLoginPanel facultyId={Number(facultyId)} currentEmail={(facultyRaw as any).faculty_email || ""} />
       )}
 
+      {isFacultySelfEdit && (
+        <FacultySelfAccountPanel currentEmail={(facultyRaw as any).faculty_email || ""} />
+      )}
+
       {/* Tabs Navigation */}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
         {tabs.map((tab) => {
@@ -530,19 +534,24 @@ function FacultyDetailProfilePage() {
         {/* --- Tab 1: Profile --- */}
         {activeTab === "profile" && (
           <div className="space-y-6">
-            <h3 className="text-xl font-bold text-slate-900 border-b pb-2 border-slate-100">1. Faculty Profile</h3>
+            <h3 className="text-xl font-extrabold text-[#0F294A] border-b pb-3 border-slate-200">1. Faculty Profile</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <span className="text-xs text-slate-400 uppercase font-bold tracking-wider block mb-2">Educational Qualifications</span>
+                <span className="text-xs text-[#0F387A] uppercase font-extrabold tracking-wider block mb-2.5">Educational Qualifications</span>
                 <div className="space-y-2.5">
                   {editState.qualifications.map((item: SectionItem, idx: number) => (
                     <div key={idx} className="flex gap-2 items-center">
-                      <input
-                        disabled={!isEditMode}
-                        className="bg-slate-100 text-slate-800 text-xs font-bold px-3 py-2 rounded-lg w-full outline-none disabled:opacity-100 border border-transparent focus:border-slate-300"
-                        value={item.title}
-                        onChange={(e) => handleItemTitleChange("qualifications", idx, e.target.value)}
-                      />
+                      {isEditMode ? (
+                        <input
+                          className="bg-slate-100 text-slate-800 text-xs font-bold px-3 py-2 rounded-lg w-full outline-none border border-slate-200 focus:border-slate-400"
+                          value={item.title}
+                          onChange={(e) => handleItemTitleChange("qualifications", idx, e.target.value)}
+                        />
+                      ) : (
+                        <div className="bg-slate-50 border border-slate-200/90 text-slate-900 text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl w-full leading-relaxed shadow-2xs">
+                          {highlightKeyTerms(item.title)}
+                        </div>
+                      )}
                       <ItemDocUploader
                         docUrl={item.document_url}
                         onUpload={(url) => handleItemDocChange("qualifications", idx, url)}
@@ -564,32 +573,58 @@ function FacultyDetailProfilePage() {
 
               <div className="space-y-4">
                 <div>
-                  <span className="text-xs text-slate-400 uppercase font-bold tracking-wider block mb-1">Area of Specialization</span>
-                  <input
-                    disabled={!isEditMode}
-                    className="text-slate-800 border bg-transparent border-slate-200 disabled:border-transparent p-2 rounded-xl text-sm font-semibold w-full outline-none focus:bg-white"
-                    value={editState.specialization}
-                    onChange={(e) => setEditState({ ...editState, specialization: e.target.value })}
-                  />
+                  <span className="text-xs text-[#0F387A] uppercase font-extrabold tracking-wider block mb-2">Area of Specialization</span>
+                  {isEditMode ? (
+                    <textarea
+                      rows={3}
+                      className="text-slate-800 border bg-slate-50 border-slate-200 p-2.5 rounded-xl text-sm font-semibold w-full outline-none focus:bg-white focus:border-indigo-400"
+                      value={editState.specialization}
+                      onChange={(e) => setEditState({ ...editState, specialization: e.target.value })}
+                    />
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5 bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5">
+                      {(editState.specialization || "")
+                        .split(",")
+                        .map((s: string) => s.trim())
+                        .filter(Boolean)
+                        .map((tag: string, i: number) => (
+                          <span
+                            key={i}
+                            className="px-2.5 py-1 rounded-lg bg-white border border-blue-200/80 text-xs font-bold text-[#0F387A] shadow-2xs"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                    </div>
+                  )}
                 </div>
                 <div>
-                  <span className="text-xs text-slate-400 uppercase font-bold tracking-wider block mb-1">Experience (Years)</span>
-                  <input
-                    type="number"
-                    disabled={!isEditMode}
-                    className="text-slate-800 border bg-transparent border-slate-200 disabled:border-transparent p-2 rounded-xl text-sm font-semibold w-full outline-none focus:bg-white"
-                    value={editState.experience_years}
-                    onChange={(e) => setEditState({ ...editState, experience_years: e.target.value })}
-                  />
+                  <span className="text-xs text-[#0F387A] uppercase font-extrabold tracking-wider block mb-1.5">Experience (Years)</span>
+                  {isEditMode ? (
+                    <input
+                      type="number"
+                      className="text-slate-800 border bg-slate-50 border-slate-200 p-2.5 rounded-xl text-sm font-semibold w-full outline-none focus:bg-white"
+                      value={editState.experience_years}
+                      onChange={(e) => setEditState({ ...editState, experience_years: e.target.value })}
+                    />
+                  ) : (
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-50 border border-blue-200 text-sm font-extrabold text-[#0F387A]">
+                      <span>{editState.experience_years} Years</span>
+                      <span className="text-xs font-semibold text-blue-700/80">Teaching &amp; Research</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
 
             {(isEditMode || (editState.biography && editState.biography.trim() !== "")) && (
-              <div className="border-t pt-5 border-slate-100 space-y-2">
-                <span className="text-xs text-slate-400 uppercase font-bold tracking-wider block">
-                  Academic Biography, Experience, Research &amp; Publications
-                </span>
+              <div className="border-t pt-6 border-slate-200 space-y-3">
+                <div className="flex items-center gap-2">
+                  <span className="w-1.5 h-5 rounded-full bg-[#0F387A]" />
+                  <span className="text-xs sm:text-sm text-[#0F294A] uppercase font-extrabold tracking-wider">
+                    Academic Biography, Experience, Research &amp; Publications
+                  </span>
+                </div>
                 {isEditMode ? (
                   <textarea
                     rows={12}
@@ -599,9 +634,7 @@ function FacultyDetailProfilePage() {
                     className="w-full text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-2xl p-4 outline-none focus:bg-white focus:border-indigo-400 leading-relaxed font-sans"
                   />
                 ) : (
-                  <div className="bg-slate-50/70 border border-slate-100 rounded-2xl p-5 text-sm text-slate-700 leading-relaxed whitespace-pre-line space-y-2">
-                    {editState.biography}
-                  </div>
+                  <BiographyRenderer text={editState.biography} />
                 )}
               </div>
             )}
@@ -611,21 +644,29 @@ function FacultyDetailProfilePage() {
         {/* --- Tab 2: Achievements --- */}
         {activeTab === "achievements" && (
           <div className="space-y-6">
-            <h3 className="text-xl font-bold text-slate-900 border-b pb-2 border-slate-100">2. Faculty Achievements</h3>
+            <h3 className="text-xl font-extrabold text-[#0F294A] border-b pb-3 border-slate-200">2. Faculty Achievements</h3>
             <div className="grid grid-cols-1 gap-6">
               {/* Awards Row */}
               <div>
-                <h4 className="text-sm font-bold text-blue-900 uppercase tracking-wide mb-2">Awards Received</h4>
+                <h4 className="text-sm font-extrabold text-[#0F387A] uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <span className="w-1.5 h-4 rounded-full bg-blue-600" />
+                  Awards &amp; Recognitions
+                </h4>
                 <div className="space-y-2.5">
                   {editState.awards.map((item: SectionItem, idx: number) => (
-                    <div key={idx} className="flex gap-2 items-center">
-                      <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
-                      <input
-                        disabled={!isEditMode}
-                        className="w-full text-sm text-slate-700 bg-transparent outline-none border-b border-transparent focus:border-slate-200 disabled:opacity-100 py-1"
-                        value={item.title}
-                        onChange={(e) => handleItemTitleChange("awards", idx, e.target.value)}
-                      />
+                    <div key={idx} className="flex gap-2.5 items-start bg-slate-50/80 border border-slate-200/80 px-3.5 py-2.5 rounded-xl">
+                      <span className="w-2 h-2 rounded-full bg-blue-600 mt-2 shrink-0" />
+                      {isEditMode ? (
+                        <input
+                          className="w-full text-sm text-slate-800 bg-white outline-none border border-slate-200 rounded-lg px-2.5 py-1 font-medium"
+                          value={item.title}
+                          onChange={(e) => handleItemTitleChange("awards", idx, e.target.value)}
+                        />
+                      ) : (
+                        <div className="flex-1 text-sm text-slate-700 leading-relaxed">
+                          {highlightKeyTerms(item.title)}
+                        </div>
+                      )}
                       <ItemDocUploader
                         docUrl={item.document_url}
                         onUpload={(url) => handleItemDocChange("awards", idx, url)}
@@ -635,7 +676,7 @@ function FacultyDetailProfilePage() {
                         facultyName={editState.name}
                       />
                       {isEditMode && (
-                        <button onClick={() => removeArrayElement("awards", idx)} className="text-red-500 shrink-0"><Trash2 size={14} /></button>
+                        <button onClick={() => removeArrayElement("awards", idx)} className="text-red-500 shrink-0 mt-1"><Trash2 size={14} /></button>
                       )}
                     </div>
                   ))}
@@ -646,18 +687,26 @@ function FacultyDetailProfilePage() {
               </div>
 
               {/* Fellowships Row */}
-              <div className="border-t pt-4 border-slate-100">
-                <h4 className="text-sm font-bold text-blue-900 uppercase tracking-wide mb-2">Fellowships</h4>
+              <div className="border-t pt-5 border-slate-200">
+                <h4 className="text-sm font-extrabold text-[#0F387A] uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <span className="w-1.5 h-4 rounded-full bg-indigo-600" />
+                  Fellowships &amp; Editorial Roles
+                </h4>
                 <div className="space-y-2.5">
                   {editState.fellowships.map((item: SectionItem, idx: number) => (
-                    <div key={idx} className="flex gap-2 items-center">
-                      <span className="w-2 h-2 rounded-full bg-indigo-400 shrink-0" />
-                      <input
-                        disabled={!isEditMode}
-                        className="w-full text-sm text-slate-700 bg-transparent outline-none border-b border-transparent focus:border-slate-200 disabled:opacity-100 py-1"
-                        value={item.title}
-                        onChange={(e) => handleItemTitleChange("fellowships", idx, e.target.value)}
-                      />
+                    <div key={idx} className="flex gap-2.5 items-start bg-slate-50/80 border border-slate-200/80 px-3.5 py-2.5 rounded-xl">
+                      <span className="w-2 h-2 rounded-full bg-indigo-600 mt-2 shrink-0" />
+                      {isEditMode ? (
+                        <input
+                          className="w-full text-sm text-slate-800 bg-white outline-none border border-slate-200 rounded-lg px-2.5 py-1 font-medium"
+                          value={item.title}
+                          onChange={(e) => handleItemTitleChange("fellowships", idx, e.target.value)}
+                        />
+                      ) : (
+                        <div className="flex-1 text-sm text-slate-700 leading-relaxed">
+                          {highlightKeyTerms(item.title)}
+                        </div>
+                      )}
                       <ItemDocUploader
                         docUrl={item.document_url}
                         onUpload={(url) => handleItemDocChange("fellowships", idx, url)}
@@ -667,7 +716,7 @@ function FacultyDetailProfilePage() {
                         facultyName={editState.name}
                       />
                       {isEditMode && (
-                        <button onClick={() => removeArrayElement("fellowships", idx)} className="text-red-500 shrink-0"><Trash2 size={14} /></button>
+                        <button onClick={() => removeArrayElement("fellowships", idx)} className="text-red-500 shrink-0 mt-1"><Trash2 size={14} /></button>
                       )}
                     </div>
                   ))}
@@ -678,17 +727,25 @@ function FacultyDetailProfilePage() {
               </div>
 
               {/* Memberships Row */}
-              <div className="border-t pt-4 border-slate-100">
-                <h4 className="text-sm font-bold text-blue-900 uppercase tracking-wide mb-2">Professional Memberships</h4>
+              <div className="border-t pt-5 border-slate-200">
+                <h4 className="text-sm font-extrabold text-[#0F387A] uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <span className="w-1.5 h-4 rounded-full bg-blue-600" />
+                  Professional Memberships
+                </h4>
                 <div className="space-y-2.5">
                   {editState.professional_memberships.map((item: SectionItem, idx: number) => (
-                    <div key={idx} className="flex items-center gap-2 bg-blue-50/50 border border-blue-100 p-2 rounded-xl">
-                      <input
-                        disabled={!isEditMode}
-                        className="bg-transparent outline-none w-full text-xs font-bold text-blue-900"
-                        value={item.title}
-                        onChange={(e) => handleItemTitleChange("professional_memberships", idx, e.target.value)}
-                      />
+                    <div key={idx} className="flex items-center gap-2 bg-blue-50/70 border border-blue-200/80 p-3 rounded-xl">
+                      {isEditMode ? (
+                        <input
+                          className="bg-white border border-blue-200 rounded-lg px-2.5 py-1 outline-none w-full text-xs font-bold text-blue-950"
+                          value={item.title}
+                          onChange={(e) => handleItemTitleChange("professional_memberships", idx, e.target.value)}
+                        />
+                      ) : (
+                        <div className="w-full text-xs sm:text-sm font-bold text-[#0F294A]">
+                          {highlightKeyTerms(item.title)}
+                        </div>
+                      )}
                       <ItemDocUploader
                         docUrl={item.document_url}
                         onUpload={(url) => handleItemDocChange("professional_memberships", idx, url)}
@@ -714,20 +771,28 @@ function FacultyDetailProfilePage() {
         {/* --- Tab 3: Exchanges & Sabbaticals --- */}
         {activeTab === "exchanges" && (
           <div className="space-y-6">
-            <h3 className="text-xl font-bold text-slate-900 border-b pb-2 border-slate-100">3. Faculty Exchange and Sabbaticals</h3>
+            <h3 className="text-xl font-extrabold text-[#0F294A] border-b pb-3 border-slate-200">3. Faculty Exchange and Sabbaticals</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-slate-50 p-5 rounded-2xl border border-slate-100 flex flex-col justify-between">
+              <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200/80 flex flex-col justify-between">
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wide mb-2">Faculty Exchanges</h4>
+                  <h4 className="text-sm font-extrabold text-[#0F387A] uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <span className="w-1.5 h-4 rounded-full bg-blue-600" />
+                    Faculty Exchanges
+                  </h4>
                   <div className="space-y-2.5">
                     {editState.international_exchanges.map((item: SectionItem, idx: number) => (
-                      <div key={idx} className="flex gap-2 items-center">
-                        <input
-                          disabled={!isEditMode}
-                          className="w-full text-sm text-slate-600 bg-white border border-slate-200 disabled:border-transparent disabled:bg-transparent rounded-lg p-1.5 outline-none font-medium"
-                          value={item.title}
-                          onChange={(e) => handleItemTitleChange("international_exchanges", idx, e.target.value)}
-                        />
+                      <div key={idx} className="flex gap-2 items-start bg-white border border-slate-200/80 rounded-xl p-3">
+                        {isEditMode ? (
+                          <input
+                            className="w-full text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-1.5 outline-none font-medium"
+                            value={item.title}
+                            onChange={(e) => handleItemTitleChange("international_exchanges", idx, e.target.value)}
+                          />
+                        ) : (
+                          <div className="w-full text-sm text-slate-700 leading-relaxed">
+                            {highlightKeyTerms(item.title)}
+                          </div>
+                        )}
                         <ItemDocUploader
                           docUrl={item.document_url}
                           onUpload={(url) => handleItemDocChange("international_exchanges", idx, url)}
@@ -748,18 +813,26 @@ function FacultyDetailProfilePage() {
                 )}
               </div>
 
-              <div className="bg-slate-50 p-5 rounded-2xl border border-slate-100 flex flex-col justify-between">
+              <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200/80 flex flex-col justify-between">
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900 uppercase tracking-wide mb-2">Sabbaticals (Academic Leaves)</h4>
+                  <h4 className="text-sm font-extrabold text-[#0F387A] uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <span className="w-1.5 h-4 rounded-full bg-indigo-600" />
+                    Research Supervision &amp; Academic Roles
+                  </h4>
                   <div className="space-y-2.5">
                     {editState.sabbaticals.map((item: SectionItem, idx: number) => (
-                      <div key={idx} className="flex gap-2 items-center">
-                        <input
-                          disabled={!isEditMode}
-                          className="w-full text-sm text-slate-600 bg-white border border-slate-200 disabled:border-transparent disabled:bg-transparent rounded-lg p-1.5 outline-none font-medium"
-                          value={item.title}
-                          onChange={(e) => handleItemTitleChange("sabbaticals", idx, e.target.value)}
-                        />
+                      <div key={idx} className="flex gap-2 items-start bg-white border border-slate-200/80 rounded-xl p-3">
+                        {isEditMode ? (
+                          <input
+                            className="w-full text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-1.5 outline-none font-medium"
+                            value={item.title}
+                            onChange={(e) => handleItemTitleChange("sabbaticals", idx, e.target.value)}
+                          />
+                        ) : (
+                          <div className="w-full text-sm text-slate-700 leading-relaxed">
+                            {highlightKeyTerms(item.title)}
+                          </div>
+                        )}
                         <ItemDocUploader
                           docUrl={item.document_url}
                           onUpload={(url) => handleItemDocChange("sabbaticals", idx, url)}
@@ -807,20 +880,26 @@ function FacultyDetailProfilePage() {
                   {editState.consultancy_projects.map((proj: ConsultancyProject, idx: number) => (
                     <tr key={idx} className="hover:bg-slate-50/50">
                       <td className="p-4">
-                        <input
-                          disabled={!isEditMode}
-                          className="bg-transparent font-semibold text-slate-900 outline-none w-full border-b border-transparent focus:border-slate-200"
-                          value={proj.title}
-                          onChange={(e) => handleConsultancyChange(idx, "title", e.target.value)}
-                        />
+                        {isEditMode ? (
+                          <input
+                            className="bg-white font-semibold text-slate-900 outline-none w-full border border-slate-200 rounded-lg px-2 py-1"
+                            value={proj.title}
+                            onChange={(e) => handleConsultancyChange(idx, "title", e.target.value)}
+                          />
+                        ) : (
+                          <div className="font-semibold text-slate-900 leading-relaxed">{highlightKeyTerms(proj.title)}</div>
+                        )}
                       </td>
                       <td className="p-4">
-                        <input
-                          disabled={!isEditMode}
-                          className="bg-transparent outline-none w-full border-b border-transparent focus:border-slate-200"
-                          value={proj.client}
-                          onChange={(e) => handleConsultancyChange(idx, "client", e.target.value)}
-                        />
+                        {isEditMode ? (
+                          <input
+                            className="bg-white outline-none w-full border border-slate-200 rounded-lg px-2 py-1"
+                            value={proj.client}
+                            onChange={(e) => handleConsultancyChange(idx, "client", e.target.value)}
+                          />
+                        ) : (
+                          <span className="font-medium text-slate-700">{proj.client}</span>
+                        )}
                       </td>
                       <td className="p-4">
                         {isEditMode ? (
@@ -866,19 +945,27 @@ function FacultyDetailProfilePage() {
         {/* --- Tab 5: Professional Development --- */}
         {activeTab === "development" && (
           <div className="space-y-6">
-            <h3 className="text-xl font-bold text-slate-900 border-b pb-2 border-slate-100">5. Professional Development</h3>
+            <h3 className="text-xl font-extrabold text-[#0F294A] border-b pb-3 border-slate-200">5. Professional Development</h3>
             <div className="space-y-6">
               <div>
-                <h4 className="text-sm font-bold text-slate-800 mb-2">FDPs & Workshops Completed</h4>
+                <h4 className="text-sm font-extrabold text-[#0F387A] uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <span className="w-1.5 h-4 rounded-full bg-blue-600" />
+                  FDPs &amp; Workshops Completed
+                </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {editState.fdps_attended.map((item: SectionItem, i: number) => (
-                    <div key={i} className="p-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-medium text-slate-700 flex items-center justify-between gap-2">
-                      <input
-                        disabled={!isEditMode}
-                        className="bg-transparent outline-none w-full font-semibold"
-                        value={item.title}
-                        onChange={(e) => handleItemTitleChange("fdps_attended", i, e.target.value)}
-                      />
+                    <div key={i} className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl text-xs font-medium text-slate-700 flex items-start justify-between gap-2.5">
+                      {isEditMode ? (
+                        <input
+                          className="bg-white border border-slate-200 rounded-lg px-2 py-1 outline-none w-full font-semibold"
+                          value={item.title}
+                          onChange={(e) => handleItemTitleChange("fdps_attended", i, e.target.value)}
+                        />
+                      ) : (
+                        <div className="w-full text-xs sm:text-sm leading-relaxed text-slate-700">
+                          {highlightKeyTerms(item.title)}
+                        </div>
+                      )}
                       <ItemDocUploader
                         docUrl={item.document_url}
                         onUpload={(url) => handleItemDocChange("fdps_attended", i, url)}
@@ -898,18 +985,28 @@ function FacultyDetailProfilePage() {
                 )}
               </div>
 
-              <div className="border-t pt-4 border-slate-100">
-                <h4 className="text-sm font-bold text-slate-800 mb-2">Conferences Attended</h4>
+              <div className="border-t pt-5 border-slate-200">
+                <h4 className="text-sm font-extrabold text-[#0F387A] uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <span className="w-1.5 h-4 rounded-full bg-indigo-600" />
+                  Conferences Attended &amp; Publications
+                </h4>
                 <div className="space-y-2.5">
                   {editState.conferences_attended.map((item: SectionItem, i: number) => (
-                    <div key={i} className="flex gap-2 items-center">
-                      <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0" />
-                      <input
-                        disabled={!isEditMode}
-                        className="w-full text-sm text-slate-600 bg-transparent outline-none border-b border-transparent focus:border-slate-200 py-0.5 font-medium"
-                        value={item.title}
-                        onChange={(e) => handleItemTitleChange("conferences_attended", i, e.target.value)}
-                      />
+                    <div key={i} className="flex gap-2.5 items-start bg-slate-50/80 border border-slate-200/80 rounded-xl px-3.5 py-2.5">
+                      <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[#0F387A] font-extrabold text-[11px] shrink-0 mt-0.5">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      {isEditMode ? (
+                        <input
+                          className="w-full text-sm text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 outline-none font-medium"
+                          value={item.title}
+                          onChange={(e) => handleItemTitleChange("conferences_attended", i, e.target.value)}
+                        />
+                      ) : (
+                        <div className="w-full text-sm text-slate-700 leading-relaxed">
+                          {highlightKeyTerms(item.title)}
+                        </div>
+                      )}
                       <ItemDocUploader
                         docUrl={item.document_url}
                         onUpload={(url) => handleItemDocChange("conferences_attended", i, url)}
@@ -1089,6 +1186,146 @@ function FacultyDetailProfilePage() {
   );
 }
 
+const KEY_TERMS_RE =
+  /(https?:\/\/[^\s|]+|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|Associate Professor|Senior Assistant Professor|Assistant Professor|Head of the Department \(HOD\)|Program Coordinator|ACM Student Branch Coordinator|Chief Editor|PGCPAITL|Ph\.D\. \(CSE\)|M\.Tech|AMIE|Prof\. Rajib Mall|IIT Kharagpur|JNTU-GV(?: CEV\(A\))?|JNT University Kakinada|ANITS|Andhra University|SCI Indexed|Impact Factor:\s*\d+(?:\.\d+)?|DOI:\s*[^\s)]+|ISSN:\s*[^\s,)]+|ORCID|Springer(?: Nature Switzerland)?|Swarm and Evolutionary Computation|IEEE Transactions on Systems, Man & Cybernetics|ScienceDirect|IET Software|ACM SIGSOFT Software Engineering Notes|0000-0002-0613-9893)/g;
+
+/** Highlights URLs, emails, designations, honors, and key bibliometric terms in bio/qualification text. */
+function highlightKeyTerms(text: string): React.ReactNode {
+  if (!text) return text;
+  const parts = text.split(KEY_TERMS_RE);
+  return parts.map((part, idx) => {
+    if (!part) return null;
+    if (/^https?:\/\//.test(part)) {
+      return (
+        <a
+          key={idx}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-blue-700 hover:text-blue-900 underline underline-offset-2 break-all"
+        >
+          {part}
+        </a>
+      );
+    }
+    if (/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(part)) {
+      return (
+        <a
+          key={idx}
+          href={`mailto:${part}`}
+          className="font-semibold text-blue-700 hover:text-blue-900 underline underline-offset-2"
+        >
+          {part}
+        </a>
+      );
+    }
+    if (/^(SCI Indexed|Impact Factor:\s*\d+(?:\.\d+)?)$/i.test(part)) {
+      return (
+        <span
+          key={idx}
+          className="inline-block px-2 py-0.5 mx-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs"
+        >
+          {part}
+        </span>
+      );
+    }
+    if (idx % 2 === 1) {
+      return (
+        <strong key={idx} className="font-bold text-[#0F294A]">
+          {part}
+        </strong>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
+function formatBiographyLine(line: string): React.ReactNode {
+  // Bold short leading labels like "Email:", "May 2024 – Present:", "Teaching:", "Book:", "Chapter:"
+  const colonIdx = line.indexOf(":");
+  if (colonIdx > 0 && colonIdx <= 34) {
+    const prefix = line.slice(0, colonIdx);
+    const rest = line.slice(colonIdx + 1);
+    if (!/^https?$/i.test(prefix.trim()) && !/^\d+\.\s/.test(prefix) && rest.trim().length > 0) {
+      return (
+        <>
+          <span className="font-extrabold text-[#0F294A] bg-blue-50/90 border border-blue-100 px-2 py-0.5 rounded-md mr-1.5 inline-block">
+            {prefix.trim()}:
+          </span>
+          <span>{highlightKeyTerms(rest.trimStart())}</span>
+        </>
+      );
+    }
+  }
+  return highlightKeyTerms(line);
+}
+
+function BiographyRenderer({ text }: { text: string }) {
+  const blocks = (text || "")
+    .split(/\n{2,}/)
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  return (
+    <div className="bg-slate-100/75 border border-slate-200/80 rounded-2xl p-4 sm:p-5 space-y-4">
+      {blocks.map((block, bIdx) => {
+        const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+        const first = lines[0] || "";
+        const isHeading =
+          lines.length > 1 &&
+          !first.startsWith("•") &&
+          !/^\d+\./.test(first) &&
+          first === first.toUpperCase() &&
+          /[A-Z]{3,}/.test(first);
+
+        const heading = isHeading ? first : null;
+        const bodyLines = isHeading ? lines.slice(1) : lines;
+
+        return (
+          <div
+            key={bIdx}
+            className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3"
+          >
+            {heading && (
+              <div className="flex items-center gap-2.5 border-b border-slate-200/80 pb-2.5">
+                <span className="w-1.5 h-5 rounded-full bg-blue-600 shrink-0" />
+                <h4 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#0F387A]">
+                  {heading}
+                </h4>
+              </div>
+            )}
+            <div className="space-y-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+              {bodyLines.map((line, lIdx) => {
+                if (line.startsWith("•")) {
+                  const content = line.replace(/^•\s*/, "");
+                  return (
+                    <div key={lIdx} className="flex items-start gap-2.5">
+                      <span className="w-2 h-2 rounded-full bg-blue-600 mt-2 shrink-0" />
+                      <div className="flex-1 min-w-0">{formatBiographyLine(content)}</div>
+                    </div>
+                  );
+                }
+                const numMatch = line.match(/^(\d+)\.\s+(.*)$/);
+                if (numMatch) {
+                  return (
+                    <div key={lIdx} className="flex items-start gap-2.5 pt-0.5">
+                      <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[#0F387A] font-extrabold text-[11px] shrink-0 mt-0.5">
+                        {numMatch[1].padStart(2, "0")}
+                      </span>
+                      <div className="flex-1 min-w-0">{highlightKeyTerms(numMatch[2])}</div>
+                    </div>
+                  );
+                }
+                return <p key={lIdx}>{formatBiographyLine(line)}</p>;
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function FacultyLoginPanel({
   facultyId,
   currentEmail,
@@ -1179,6 +1416,153 @@ function FacultyLoginPanel({
               className="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold disabled:opacity-50"
             >
               {mutation.isPending ? "Saving…" : "Save portal credentials"}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function FacultySelfAccountPanel({ currentEmail }: { currentEmail: string }) {
+  const { changeCredentials } = useFaculty();
+  const [open, setOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentPassword) {
+      toast.error("Enter your current password.");
+      return;
+    }
+    if (!newEmail.trim() && !newPassword.trim()) {
+      toast.error("Enter a new email or a new password to update.");
+      return;
+    }
+    if (newPassword && newPassword.length < 8) {
+      toast.error("New password must be at least 8 characters.");
+      return;
+    }
+    if (newPassword && newPassword !== confirmPassword) {
+      toast.error("New password and confirmation do not match.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await changeCredentials(
+        currentPassword,
+        newEmail.trim() || undefined,
+        newPassword.trim() || undefined,
+      );
+      toast.success("Password and account credentials updated.");
+      setCurrentPassword("");
+      setNewEmail("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setOpen(false);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to update password.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-teal-200 bg-teal-50/40 p-5 space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <div className="h-10 w-10 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center shrink-0">
+            <KeyRound size={18} />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-ink">Your Account & Password</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {currentEmail
+                ? `Signed in with ${currentEmail}. You can edit your password or login email below.`
+                : "Update your faculty portal password or login email."}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            className="text-xs font-bold text-teal-800 bg-white border border-teal-200 px-3 py-2 rounded-xl hover:bg-teal-50 transition-colors cursor-pointer"
+          >
+            {open ? "Close" : "Change Password"}
+          </button>
+          <Link
+            to="/faculty-account-settings"
+            className="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-3 py-2 rounded-xl hover:bg-slate-50 transition-colors"
+          >
+            Full Settings
+          </Link>
+        </div>
+      </div>
+
+      {open && (
+        <form
+          className="grid gap-3 sm:grid-cols-2 bg-white/90 border border-teal-100 rounded-xl p-4"
+          onSubmit={handleSubmit}
+        >
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Current password *</label>
+            <PasswordInput
+              accent="faculty"
+              value={currentPassword}
+              onChange={setCurrentPassword}
+              required
+              placeholder="Enter current password"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">New login email (optional)</label>
+            <TextInput
+              accent="faculty"
+              type="email"
+              icon={Mail}
+              value={newEmail}
+              onChange={setNewEmail}
+              placeholder={currentEmail || "Leave blank to keep current"}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">New password</label>
+            <PasswordInput
+              accent="faculty"
+              value={newPassword}
+              onChange={setNewPassword}
+              showStrength
+              placeholder="Min 8 characters (optional)"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Confirm new password</label>
+            <PasswordInput
+              accent="faculty"
+              value={confirmPassword}
+              onChange={setConfirmPassword}
+              required={Boolean(newPassword)}
+              placeholder="Re-enter new password"
+            />
+          </div>
+          {newPassword && (
+            <div className="sm:col-span-2">
+              <PasswordRulesChecklist password={newPassword} minLength={8} />
+            </div>
+          )}
+          <div className="sm:col-span-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+            >
+              {saving ? "Updating…" : "Update Password / Email"}
             </button>
           </div>
         </form>

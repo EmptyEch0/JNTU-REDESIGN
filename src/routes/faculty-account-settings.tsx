@@ -45,7 +45,7 @@ export const Route = createFileRoute("/faculty-account-settings")({
 });
 
 function FacultyAccountSettingsPage() {
-  const { isFacultyLoggedIn, changeCredentials } = useFaculty();
+  const { isFacultyLoggedIn, isAuthLoading, changeCredentials } = useFaculty();
   const navigate = useNavigate();
 
   const [account, setAccount] = useState<{
@@ -68,6 +68,14 @@ function FacultyAccountSettingsPage() {
       .then(setAccount)
       .catch(() => setAccount(null));
   }, [isFacultyLoggedIn]);
+
+  if (isAuthLoading) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center px-4">
+        <p className="text-sm text-muted-foreground">Checking faculty session…</p>
+      </div>
+    );
+  }
 
   if (!isFacultyLoggedIn) {
     return (

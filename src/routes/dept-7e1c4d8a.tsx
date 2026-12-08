@@ -37,6 +37,17 @@ function HodLoginPage() {
 
   const sortedDepts = (depts || []).slice().sort((a: any, b: any) => a.name.localeCompare(b.name));
 
+  // Pre-select department if ?dept=<slug> is present in the URL (e.g. /dept-7e1c4d8a?dept=it)
+  useEffect(() => {
+    if (typeof window === "undefined" || !sortedDepts.length || selectedSlug) return;
+    const param = new URLSearchParams(window.location.search).get("dept")?.trim().toLowerCase();
+    if (!param) return;
+    const matched = sortedDepts.find((d: any) => d.slug?.toLowerCase() === param);
+    if (matched) {
+      setSelectedSlug(matched.slug);
+    }
+  }, [sortedDepts, selectedSlug]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");

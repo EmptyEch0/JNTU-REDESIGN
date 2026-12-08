@@ -12,8 +12,11 @@ import { toast } from "sonner";
 import {
   Building2,
   CheckCircle2,
+  Copy,
+  ExternalLink,
   GraduationCap,
   KeyRound,
+  Link2,
   Mail,
   Search,
   Shield,
@@ -40,6 +43,78 @@ export const Route = createFileRoute("/admin/users")({
 });
 
 type Tab = "admins" | "hod" | "faculty";
+
+function getSiteOrigin() {
+  if (typeof window !== "undefined" && window.location?.origin) {
+    return window.location.origin;
+  }
+  return "https://jntugvcev.edu.in";
+}
+
+function copyPortalUrl(url: string, label = "URL") {
+  if (typeof navigator === "undefined" || !navigator.clipboard) {
+    toast.error("Clipboard unavailable in this browser.");
+    return;
+  }
+  navigator.clipboard.writeText(url).then(
+    () => toast.success(`${label} copied to clipboard.`),
+    () => toast.error(`Could not copy ${label}.`),
+  );
+}
+
+function PortalLinkPill({
+  label,
+  path,
+  accent = "slate",
+}: {
+  label: string;
+  path: string;
+  accent?: "indigo" | "teal" | "slate";
+}) {
+  const fullUrl = `${getSiteOrigin()}${path}`;
+  const styles =
+    accent === "indigo"
+      ? "border-indigo-200/80 bg-indigo-50/70 text-indigo-950"
+      : accent === "teal"
+        ? "border-teal-200/80 bg-teal-50/70 text-teal-950"
+        : "border-slate-200 bg-slate-50 text-slate-900";
+
+  return (
+    <div className={cn("rounded-xl border px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2", styles)}>
+      <div className="min-w-0">
+        <p className="text-[10px] font-bold uppercase tracking-wider opacity-70">{label}</p>
+        <a
+          href={path}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-xs font-mono font-semibold hover:underline break-all inline-flex items-center gap-1 mt-0.5"
+        >
+          <span>{fullUrl}</span>
+          <ExternalLink size={11} className="shrink-0" />
+        </a>
+      </div>
+      <div className="flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          onClick={() => copyPortalUrl(fullUrl, label)}
+          className="inline-flex items-center gap-1 rounded-lg border border-current/15 bg-white/80 hover:bg-white px-2.5 py-1 text-[11px] font-bold cursor-pointer transition-colors"
+        >
+          <Copy size={11} />
+          Copy
+        </button>
+        <a
+          href={path}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 rounded-lg border border-current/15 bg-white/80 hover:bg-white px-2.5 py-1 text-[11px] font-bold transition-colors"
+        >
+          <ExternalLink size={11} />
+          Open
+        </a>
+      </div>
+    </div>
+  );
+}
 
 function AdminUsersPage() {
   const { isAdmin, role } = useAdmin();
@@ -533,6 +608,7 @@ function HodPanel({
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const selected = depts.find((d) => d.id === selectedDeptId);
+  const hodLoginPath = selected ? `/dept-7e1c4d8a?dept=${selected.slug}` : "/dept-7e1c4d8a";
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -545,12 +621,6 @@ function HodPanel({
     onError: (err: any) => toast.error(err?.message || "Failed to update HOD password."),
   });
 
-  if (!enabled) {
-    return (
-      <EmptyGate message="Only super administrators can reset HOD portal passwords. HODs can change their own password from Account Settings." />
-    );
-  }
-
   const canSubmit =
     selectedDeptId &&
     newPassword.length >= 12 &&
@@ -558,28 +628,8 @@ function HodPanel({
     !mutation.isPending;
 
   return (
-    <section className="rounded-3xl border border-border bg-card shadow-sm overflow-hidden">
-      <div className="px-5 py-4 border-b border-border bg-sand/40 flex items-center gap-3">
-        <Shield className="text-indigo-700" size={18} />
-        <div>
-          <h2 className="text-sm font-bold text-ink">Reset HOD portal password</h2>
-          <p className="text-xs text-muted-foreground">
-            Issues a new department access password for the HOD login portal.
-          </p>
-        </div>
-      </div>
-
-      <form
-        className="p-5 md:p-6 space-y-5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (newPassword !== confirmPassword) {
-            toast.error("Passwords do not match.");
-            return;
-          }
-          mutation.mutate();
-        }}
-      >
+    <div className="space-y-4">
+      <section className="rounded-3xl border border-border bg-card shadow-sm p-5 md:p-6 space-y-4">
         <SettingsField label="Department" required>
           <select
             className="w-full rounded-xl border border-border bg-white px-3.5 py-3 text-sm"
@@ -595,43 +645,95 @@ function HodPanel({
         </SettingsField>
 
         {selected && (
-          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 px-4 py-3 flex items-center gap-3">
-            <Building2 className="text-indigo-700 shrink-0" size={18} />
-            <div>
-              <p className="text-sm font-bold text-ink">{selected.name}</p>
-              <p className="text-xs text-muted-foreground uppercase tracking-wide">{selected.slug}</p>
+          <div className="space-y-2.5">
+            <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 px-4 py-3 flex items-center gap-3">
+              <Building2 className="text-indigo-700 shrink-0" size={18} />
+              <div>
+                <p className="text-sm font-bold text-ink">{selected.name}</p>
+                <p className="text-xs text-muted-foreground uppercase tracking-wide">{selected.slug}</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <PortalLinkPill
+                label={`${selected.name} HOD Login URL`}
+                path={hodLoginPath}
+                accent="indigo"
+              />
+              <PortalLinkPill
+                label="All Departments HOD Login URL"
+                path="/dept-7e1c4d8a"
+                accent="slate"
+              />
+              <PortalLinkPill
+                label="HOD Self-Service Password Settings"
+                path="/hod-account-settings"
+                accent="slate"
+              />
+              <PortalLinkPill
+                label="Department Public Page"
+                path={`/departments/${selected.slug}`}
+                accent="slate"
+              />
             </div>
           </div>
         )}
+      </section>
 
-        <SettingsField label="New HOD password" required>
-          <PasswordInput
-            accent="hod"
-            value={newPassword}
-            onChange={setNewPassword}
-            showStrength
-            required
-          />
-        </SettingsField>
-        <PasswordRulesChecklist password={newPassword} minLength={12} />
-        <SettingsField label="Confirm password" required>
-          <PasswordInput
-            accent="hod"
-            value={confirmPassword}
-            onChange={setConfirmPassword}
-            required
-          />
-        </SettingsField>
+      {!enabled ? (
+        <EmptyGate message="Only super administrators can reset HOD portal passwords. HODs can change their own password from /hod-account-settings." />
+      ) : (
+        <section className="rounded-3xl border border-border bg-card shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-border bg-sand/40 flex items-center gap-3">
+            <Shield className="text-indigo-700" size={18} />
+            <div>
+              <h2 className="text-sm font-bold text-ink">Reset HOD portal password</h2>
+              <p className="text-xs text-muted-foreground">
+                Issues a new department access password for the HOD login portal.
+              </p>
+            </div>
+          </div>
 
-        <button
-          type="submit"
-          disabled={!canSubmit}
-          className="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-sm font-bold disabled:opacity-50 transition-colors"
-        >
-          {mutation.isPending ? "Saving…" : "Update HOD password"}
-        </button>
-      </form>
-    </section>
+          <form
+            className="p-5 md:p-6 space-y-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (newPassword !== confirmPassword) {
+                toast.error("Passwords do not match.");
+                return;
+              }
+              mutation.mutate();
+            }}
+          >
+            <SettingsField label="New HOD password" required>
+              <PasswordInput
+                accent="hod"
+                value={newPassword}
+                onChange={setNewPassword}
+                showStrength
+                required
+              />
+            </SettingsField>
+            <PasswordRulesChecklist password={newPassword} minLength={12} />
+            <SettingsField label="Confirm password" required>
+              <PasswordInput
+                accent="hod"
+                value={confirmPassword}
+                onChange={setConfirmPassword}
+                required
+              />
+            </SettingsField>
+
+            <button
+              type="submit"
+              disabled={!canSubmit}
+              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-sm font-bold disabled:opacity-50 transition-colors cursor-pointer"
+            >
+              {mutation.isPending ? "Saving…" : "Update HOD password"}
+            </button>
+          </form>
+        </section>
+      )}
+    </div>
   );
 }
 
@@ -668,6 +770,9 @@ function FacultyPanel({
     enabled: !!selectedDeptId,
   });
 
+  const selectedDept = depts.find((d) => d.id === selectedDeptId);
+  const selectedDeptSlug = selectedDept?.slug || selectedDeptId;
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return facultyRows || [];
@@ -675,9 +780,11 @@ function FacultyPanel({
       (f) =>
         f.name.toLowerCase().includes(q) ||
         (f.email || "").toLowerCase().includes(q) ||
-        (f.designation || "").toLowerCase().includes(q),
+        (f.designation || "").toLowerCase().includes(q) ||
+        String(f.id).includes(q) ||
+        `/departments/${selectedDeptSlug}/faculty/${f.id}`.toLowerCase().includes(q),
     );
-  }, [facultyRows, search]);
+  }, [facultyRows, search, selectedDeptSlug]);
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -785,6 +892,19 @@ function FacultyPanel({
             <span>Add New Faculty</span>
           </button>
         </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-2 border-t border-border/60">
+          <PortalLinkPill
+            label="Faculty Login Portal URL"
+            path="/staff-2b9f6e3d"
+            accent="teal"
+          />
+          <PortalLinkPill
+            label="Faculty Change Password URL (Self-Service)"
+            path="/faculty-account-settings"
+            accent="slate"
+          />
+        </div>
       </section>
 
       {isLoading && <LoadingCard label="Loading faculty logins…" />}
@@ -828,27 +948,54 @@ function FacultyPanel({
             <div className="divide-y divide-border">
               {filtered.map((row) => {
                 const isEditing = editingId === row.id;
+                const profilePath = `/departments/${selectedDeptSlug}/faculty/${row.id}`;
+                const profileUrl = `${getSiteOrigin()}${profilePath}`;
                 return (
                   <div key={row.id} className="px-5 py-4 space-y-4">
-                    <div className="flex items-start gap-3 justify-between">
-                      <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex flex-col sm:flex-row sm:items-start gap-3 justify-between">
+                      <div className="flex items-start gap-3 min-w-0">
                         <img
                           src={
                             getAssetUrl(row.photo_url) ||
                             "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100"
                           }
                           alt=""
-                          className="h-11 w-11 rounded-full object-cover bg-muted shrink-0"
+                          className="h-11 w-11 rounded-full object-cover bg-muted shrink-0 mt-0.5"
                         />
-                        <div className="min-w-0">
+                        <div className="min-w-0 space-y-1">
                           <p className="text-sm font-bold text-ink truncate">{row.name}</p>
                           <p className="text-xs text-muted-foreground truncate">
                             {row.designation || "Faculty"}
                             {row.email ? ` · ${row.email}` : ""}
                           </p>
+                          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                              <Link2 size={11} className="text-teal-700" />
+                              URL:
+                            </span>
+                            <a
+                              href={profilePath}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs font-mono text-teal-800 hover:underline break-all inline-flex items-center gap-1"
+                              title={`Open ${row.name}'s profile page`}
+                            >
+                              <span>{profileUrl}</span>
+                              <ExternalLink size={11} className="shrink-0" />
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => copyPortalUrl(profileUrl, `${row.name} profile URL`)}
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 cursor-pointer transition-colors"
+                              title="Copy faculty profile URL"
+                            >
+                              <Copy size={10} />
+                              Copy
+                            </button>
+                          </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
                         {row.hasLogin ? (
                           <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-1 rounded-full">
                             <CheckCircle2 size={12} /> Active
@@ -864,7 +1011,7 @@ function FacultyPanel({
                           className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:bg-primary/5 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
                         >
                           <KeyRound size={13} />
-                          {isEditing ? "Cancel" : row.hasLogin ? "Reset" : "Set login"}
+                          {isEditing ? "Cancel" : row.hasLogin ? "Edit Login / Password" : "Set Login"}
                         </button>
                       </div>
                     </div>
@@ -888,7 +1035,11 @@ function FacultyPanel({
                             placeholder="name@jntugv.edu.in"
                           />
                         </SettingsField>
-                        <SettingsField label="Temporary password" required hint="Share this with the faculty member so they can sign in and change it.">
+                        <SettingsField
+                          label="New / Temporary password"
+                          required
+                          hint="Set at least 8 characters. Once signed in, the faculty member can also edit their own password anytime on their profile or at /faculty-account-settings."
+                        >
                           <PasswordInput
                             accent="faculty"
                             value={password}

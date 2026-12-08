@@ -232,6 +232,7 @@ function FacultyDetailProfilePage() {
       qualifications: (raw.qualifications || ["M.Tech", "Ph.D"]).map(parseSectionItem),
       specialization: raw.specialization || "Advanced Systems Architectures",
       experience_years: raw.experience_years ?? 10,
+      biography: raw.biography || "",
       awards: (raw.awards || ["Best Faculty Achievement Award"]).map(parseSectionItem),
       fellowships: (raw.fellowships || ["Institutional Research Fellow"]).map(parseSectionItem),
       professional_memberships: (raw.professional_memberships || ["IEEE Member", "ISTE Life Member"]).map(parseSectionItem),
@@ -583,6 +584,27 @@ function FacultyDetailProfilePage() {
                 </div>
               </div>
             </div>
+
+            {(isEditMode || (editState.biography && editState.biography.trim() !== "")) && (
+              <div className="border-t pt-5 border-slate-100 space-y-2">
+                <span className="text-xs text-slate-400 uppercase font-bold tracking-wider block">
+                  Academic Biography, Experience, Research &amp; Publications
+                </span>
+                {isEditMode ? (
+                  <textarea
+                    rows={12}
+                    value={editState.biography || ""}
+                    onChange={(e) => setEditState({ ...editState, biography: e.target.value })}
+                    placeholder="Enter academic career timeline, contact links (ORCID, Google Scholar), research scholars, journal publications, books, and teaching interests..."
+                    className="w-full text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-2xl p-4 outline-none focus:bg-white focus:border-indigo-400 leading-relaxed font-sans"
+                  />
+                ) : (
+                  <div className="bg-slate-50/70 border border-slate-100 rounded-2xl p-5 text-sm text-slate-700 leading-relaxed whitespace-pre-line space-y-2">
+                    {editState.biography}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 

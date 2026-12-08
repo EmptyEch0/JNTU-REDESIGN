@@ -459,11 +459,11 @@ export const DEPARTMENT_FACULTY_LIST: Record<string, DepartmentFacultyListItem[]
     },
     {
       sNo: 4,
-      name: "Dr. B. TirimulaRao",
+      name: "Dr. B. Tirimula Rao",
       qualification: "Ph.D",
       studiedUniversity: "JNTUK",
       graduationYear: "2020",
-      designation: "Asst. Prof.",
+      designation: "Associate Professor & HOD",
       dateOfJoining: "04-01-2013",
       subject: "CSE",
       associationType: "Regular",

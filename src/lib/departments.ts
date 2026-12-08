@@ -456,6 +456,7 @@ export const updateFacultyProfile = createServerFn({ method: "POST" })
         photo_url: profileData.photo_url,
         specialization: profileData.specialization,
         experience_years: parseInt(profileData.experience_years) || 0,
+        biography: profileData.biography ?? "",
         qualifications: profileData.qualifications,
         awards: profileData.awards,
         fellowships: profileData.fellowships,

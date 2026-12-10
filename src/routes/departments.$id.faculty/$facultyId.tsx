@@ -46,6 +46,33 @@ interface ProfileDocument {
   uploaded_at?: string;
 }
 
+interface Book {
+  title: string;
+  editors: string;
+  publisher: string;
+  series: string;
+  isbn: string;
+  url: string;
+  cover: string;
+  alt: string;
+}
+
+// ponytail: static, keyed by faculty id; move to a DB column if faculty need to edit books from the CMS.
+const FACULTY_BOOKS: Record<string, Book[]> = {
+  "215": [
+    {
+      title: "Boosting Software Development Using Machine Learning",
+      editors: "Tirimula Rao Benala, Satchidananda Dehuri, Rajib Mall, Margarita N. Favorskaya (Eds.)",
+      publisher: "Springer Nature, 2025",
+      series: "Artificial Intelligence-Enhanced Software and Systems Engineering, Vol. 7",
+      isbn: "978-3-031-88188-6",
+      url: "https://link.springer.com/book/9783031881886",
+      cover: "/books/SM_Image_Horizontal_978-3-031-88188-6.png",
+      alt: "Cover of the Springer book \"Boosting Software Development Using Machine Learning\", edited by Tirimula Rao Benala, Satchidananda Dehuri, Rajib Mall and Margarita N. Favorskaya",
+    },
+  ],
+};
+
 function parseSectionItem(item: any): SectionItem {
   if (!item) return { title: "", document_url: "" };
   if (typeof item === "string") {
@@ -358,6 +385,8 @@ function FacultyDetailProfilePage() {
     setEditState({ ...editState, documents: updatedDocs });
   };
 
+  const books = FACULTY_BOOKS[String(facultyId)] || [];
+
   const tabs = [
     { id: "profile", label: "1. Profile Overview", icon: GraduationCap },
     { id: "achievements", label: "2. Achievements", icon: Trophy },
@@ -367,6 +396,7 @@ function FacultyDetailProfilePage() {
     { id: "consultancy", label: "6. Consultancy Projects", icon: Briefcase },
     { id: "development", label: "7. Professional Dev", icon: BookOpen },
     { id: "documents", label: "8. Documents", icon: FileText },
+    ...(books.length ? [{ id: "books", label: `9. Books (${books.length})`, icon: BookOpen }] : []),
   ];
 
   // Numbered, editable list used by both publication tabs.
@@ -1234,6 +1264,33 @@ function FacultyDetailProfilePage() {
                 })}
               </div>
             )}
+          </div>
+        )}
+
+        {/* --- Tab 9: Books --- */}
+        {activeTab === "books" && (
+          <div className="space-y-6">
+            <h3 className="text-xl font-extrabold text-[#0F294A] border-b pb-3 border-slate-200">9. Books</h3>
+            {books.map((book) => (
+              <figure key={book.isbn} className="bg-slate-50/80 border border-slate-200/80 rounded-2xl overflow-hidden">
+                <a href={book.url} target="_blank" rel="noopener noreferrer" className="block">
+                  <img src={book.cover} alt={book.alt} loading="lazy" className="w-full h-auto" />
+                </a>
+                <figcaption className="p-4 sm:p-5 space-y-1 text-sm text-slate-700 leading-relaxed">
+                  <a href={book.url} target="_blank" rel="noopener noreferrer" className="block text-base font-extrabold text-[#0F294A] hover:text-blue-700 hover:underline">
+                    {book.title}
+                  </a>
+                  <div>{book.editors}</div>
+                  <div>{book.publisher} · {book.series}</div>
+                  <div>
+                    ISBN {book.isbn} ·{" "}
+                    <a href={book.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:text-blue-900 underline underline-offset-2">
+                      Available on Springer Nature Link <ExternalLink size={12} />
+                    </a>
+                  </div>
+                </figcaption>
+              </figure>
+            ))}
           </div>
         )}
       </div>

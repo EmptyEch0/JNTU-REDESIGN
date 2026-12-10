@@ -559,10 +559,7 @@ function FacultyDetailProfilePage() {
         <div className="text-center md:text-left flex-grow space-y-4 w-full">
           {!isEditMode ? (
             <div className="space-y-2">
-              <span className="px-3 py-1 rounded-full text-xs font-bold tracking-widest uppercase bg-blue-500/20 border border-blue-400/20 text-blue-300">
-                Faculty Profile Record
-              </span>
-              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight pt-1">{editState.name}</h2>
+              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight">{editState.name}</h2>
               <p className="text-lg text-slate-300 font-medium">{editState.designation}</p>
             </div>
           ) : (

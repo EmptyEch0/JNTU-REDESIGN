@@ -1064,6 +1064,10 @@ export const faculty = pgTable("faculty", {
   conferences_attended: text("conferences_attended").array().default([]),
   workshops_completed: text("workshops_completed").array().default([]),
 
+  // Publications (separate tabs on the profile)
+  journal_publications: text("journal_publications").array().default([]),
+  conference_publications: text("conference_publications").array().default([]),
+
   // Section 6: Documents & Certificates
   documents: jsonb("documents").default([]),
 })

@@ -16,6 +16,7 @@ bun install --frozen-lockfile 2>/dev/null || bun install
 # 2.5 Run database migrations
 echo "→ Running database schema migrations…"
 npx tsx scratch/add_is_former_column.ts || true
+npx tsx scripts/migrate_publications_newsletter.ts || true
 
 # 3. Build
 echo "→ Building production bundle…"

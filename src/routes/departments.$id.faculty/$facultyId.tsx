@@ -10,7 +10,7 @@ import { useFaculty } from "@/context/FacultyContext";
 import {
   ArrowLeft, GraduationCap, Trophy, Globe,
   Briefcase, BookOpen, Save, Plus, Trash2, Camera, Type, IdCard, LogOut, RotateCcw, KeyRound, Mail,
-  FileText, ExternalLink, Paperclip, Upload, Download, FolderKanban, File, CheckCircle2, Settings
+  FileText, ExternalLink, Paperclip, Upload, Download, FolderKanban, File, CheckCircle2, Settings, Newspaper, Presentation
 } from "lucide-react";
 import { getAssetUrl } from "@/lib/assets";
 import { SafeImage } from "@/components/SafeImage";
@@ -243,6 +243,8 @@ function FacultyDetailProfilePage() {
       ],
       fdps_attended: (raw.fdps_attended || ["National Faculty Development Initiative"]).map(parseSectionItem),
       conferences_attended: (raw.conferences_attended || ["International Research Symposium Presentation"]).map(parseSectionItem),
+      journal_publications: (raw.journal_publications || []).map(parseSectionItem),
+      conference_publications: (raw.conference_publications || []).map(parseSectionItem),
       documents: raw.documents || [],
     };
   };
@@ -273,6 +275,8 @@ function FacultyDetailProfilePage() {
         sabbaticals: payload.sabbaticals.map(serializeSectionItem),
         fdps_attended: payload.fdps_attended.map(serializeSectionItem),
         conferences_attended: payload.conferences_attended.map(serializeSectionItem),
+        journal_publications: payload.journal_publications.map(serializeSectionItem),
+        conference_publications: payload.conference_publications.map(serializeSectionItem),
         consultancy_projects: payload.consultancy_projects,
         documents: payload.documents || [],
       };
@@ -357,11 +361,56 @@ function FacultyDetailProfilePage() {
   const tabs = [
     { id: "profile", label: "1. Profile Overview", icon: GraduationCap },
     { id: "achievements", label: "2. Achievements", icon: Trophy },
-    { id: "exchanges", label: "3. Exchanges & Sabbaticals", icon: Globe },
-    { id: "consultancy", label: "4. Consultancy Projects", icon: Briefcase },
-    { id: "development", label: "5. Professional Dev", icon: BookOpen },
-    { id: "documents", label: "6. Documents", icon: FileText },
+    { id: "journals", label: `3. Journal Publications (${editState.journal_publications.length})`, icon: Newspaper },
+    { id: "conferences", label: `4. Conference Publications (${editState.conference_publications.length})`, icon: Presentation },
+    { id: "exchanges", label: "5. Exchanges & Sabbaticals", icon: Globe },
+    { id: "consultancy", label: "6. Consultancy Projects", icon: Briefcase },
+    { id: "development", label: "7. Professional Dev", icon: BookOpen },
+    { id: "documents", label: "8. Documents", icon: FileText },
   ];
+
+  // Numbered, editable list used by both publication tabs.
+  const renderPublicationList = (field: "journal_publications" | "conference_publications", title: string, newItem: string) => (
+    <div className="space-y-6">
+      <h3 className="text-xl font-extrabold text-[#0F294A] border-b pb-3 border-slate-200">{title}</h3>
+      <div className="space-y-2.5">
+        {editState[field].length === 0 && !isEditMode && (
+          <p className="text-sm text-slate-500 italic">No publications listed yet.</p>
+        )}
+        {editState[field].map((item: SectionItem, i: number) => (
+          <div key={i} className="flex gap-2.5 items-start bg-slate-50/80 border border-slate-200/80 rounded-xl px-3.5 py-2.5">
+            <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[#0F387A] font-extrabold text-[11px] shrink-0 mt-0.5">
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            {isEditMode ? (
+              <textarea
+                rows={2}
+                className="w-full text-sm text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 outline-none font-medium"
+                value={item.title}
+                onChange={(e) => handleItemTitleChange(field, i, e.target.value)}
+              />
+            ) : (
+              <div className="w-full text-sm text-slate-700 leading-relaxed">{highlightKeyTerms(item.title)}</div>
+            )}
+            <ItemDocUploader
+              docUrl={item.document_url}
+              onUpload={(url) => handleItemDocChange(field, i, url)}
+              onRemove={() => handleItemDocChange(field, i, "")}
+              isEditMode={isEditMode}
+              deptId={deptId || "general"}
+              facultyName={editState.name}
+            />
+            {isEditMode && (
+              <button onClick={() => removeArrayElement(field, i)} className="text-red-500 shrink-0"><Trash2 size={14} /></button>
+            )}
+          </div>
+        ))}
+        {isEditMode && (
+          <button onClick={() => addArrayElement(field, newItem)} className="flex items-center gap-1 text-[11px] text-slate-700 font-bold pt-1 cursor-pointer"><Plus size={12} /> Add Publication</button>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <div className="animate-in fade-in duration-300 space-y-8 max-w-5xl mx-auto pb-16">
@@ -622,7 +671,7 @@ function FacultyDetailProfilePage() {
                 <div className="flex items-center gap-2">
                   <span className="w-1.5 h-5 rounded-full bg-[#0F387A]" />
                   <span className="text-xs sm:text-sm text-[#0F294A] uppercase font-extrabold tracking-wider">
-                    Academic Biography, Experience, Research &amp; Publications
+                    Academic Biography, Experience &amp; Research
                   </span>
                 </div>
                 {isEditMode ? (
@@ -630,7 +679,7 @@ function FacultyDetailProfilePage() {
                     rows={12}
                     value={editState.biography || ""}
                     onChange={(e) => setEditState({ ...editState, biography: e.target.value })}
-                    placeholder="Enter academic career timeline, contact links (ORCID, Google Scholar), research scholars, journal publications, books, and teaching interests..."
+                    placeholder="Enter academic career timeline, contact links (ORCID, Google Scholar), research scholars, books, and teaching interests (journal & conference papers go in their own tabs)..."
                     className="w-full text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-2xl p-4 outline-none focus:bg-white focus:border-indigo-400 leading-relaxed font-sans"
                   />
                 ) : (
@@ -768,10 +817,16 @@ function FacultyDetailProfilePage() {
           </div>
         )}
 
+        {activeTab === "journals" &&
+          renderPublicationList("journal_publications", "3. Journal Publications", "Author(s) (Year). Title. Journal Name, Vol(Issue), pages.")}
+
+        {activeTab === "conferences" &&
+          renderPublicationList("conference_publications", "4. Conference Publications", "Author(s) (Year, Month). Title. Conference Name (pp.), Publisher.")}
+
         {/* --- Tab 3: Exchanges & Sabbaticals --- */}
         {activeTab === "exchanges" && (
           <div className="space-y-6">
-            <h3 className="text-xl font-extrabold text-[#0F294A] border-b pb-3 border-slate-200">3. Faculty Exchange and Sabbaticals</h3>
+            <h3 className="text-xl font-extrabold text-[#0F294A] border-b pb-3 border-slate-200">5. Faculty Exchange and Sabbaticals</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200/80 flex flex-col justify-between">
                 <div>
@@ -860,7 +915,7 @@ function FacultyDetailProfilePage() {
         {activeTab === "consultancy" && (
           <div className="space-y-6">
             <div className="flex justify-between items-center border-b pb-2 border-slate-100">
-              <h3 className="text-xl font-bold text-slate-900">4. Consultancy Assignments</h3>
+              <h3 className="text-xl font-bold text-slate-900">6. Consultancy Assignments</h3>
               {isEditMode && (
                 <button onClick={addConsultancyProject} className="flex items-center gap-1 text-xs bg-slate-900 text-white px-3 py-1.5 rounded-xl font-bold cursor-pointer"><Plus size={12} /> Add Row</button>
               )}
@@ -945,7 +1000,7 @@ function FacultyDetailProfilePage() {
         {/* --- Tab 5: Professional Development --- */}
         {activeTab === "development" && (
           <div className="space-y-6">
-            <h3 className="text-xl font-extrabold text-[#0F294A] border-b pb-3 border-slate-200">5. Professional Development</h3>
+            <h3 className="text-xl font-extrabold text-[#0F294A] border-b pb-3 border-slate-200">7. Professional Development</h3>
             <div className="space-y-6">
               <div>
                 <h4 className="text-sm font-extrabold text-[#0F387A] uppercase tracking-wider mb-3 flex items-center gap-2">
@@ -988,7 +1043,7 @@ function FacultyDetailProfilePage() {
               <div className="border-t pt-5 border-slate-200">
                 <h4 className="text-sm font-extrabold text-[#0F387A] uppercase tracking-wider mb-3 flex items-center gap-2">
                   <span className="w-1.5 h-4 rounded-full bg-indigo-600" />
-                  Conferences Attended &amp; Publications
+                  Conferences Attended
                 </h4>
                 <div className="space-y-2.5">
                   {editState.conferences_attended.map((item: SectionItem, i: number) => (
@@ -1034,7 +1089,7 @@ function FacultyDetailProfilePage() {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b pb-3 border-slate-100 gap-3">
               <div>
-                <h3 className="text-xl font-bold text-slate-900">6. Faculty Documents & Portfolio</h3>
+                <h3 className="text-xl font-bold text-slate-900">8. Faculty Documents & Portfolio</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Access and view official documents including Resume, CV, Degree Certificates, and Academic Records.
                 </p>

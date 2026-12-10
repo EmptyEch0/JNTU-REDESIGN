@@ -208,6 +208,7 @@ const BUILT_IN_SLUGS = new Set([
   "achievements",
   "gallery",
   "timetables",
+  "newsletter",
 ]);
 
 function isDynamicCmsPage(slug: string) {

@@ -128,6 +128,7 @@ import { Route as DepartmentsIdCoursesRouteImport } from './routes/departments.$
 import { Route as DepartmentsIdGalleryRouteImport } from './routes/departments.$id.gallery'
 import { Route as DepartmentsIdHodRouteImport } from './routes/departments.$id.hod'
 import { Route as DepartmentsIdLabsRouteImport } from './routes/departments.$id.labs'
+import { Route as DepartmentsIdNewsletterRouteImport } from './routes/departments.$id.newsletter'
 import { Route as DepartmentsIdTimetablesRouteImport } from './routes/departments.$id.timetables'
 import { Route as Engineersday2026CertificationsIdRouteImport } from './routes/engineersday2026.certifications.$id'
 import { Route as JntugvcevEngineersday2026CertificationsRouteImport } from './routes/jntugvcev.engineersday2026.certifications'
@@ -760,6 +761,11 @@ const DepartmentsIdLabsRoute = DepartmentsIdLabsRouteImport.update({
   path: '/labs',
   getParentRoute: () => DepartmentsIdRoute,
 } as any)
+const DepartmentsIdNewsletterRoute = DepartmentsIdNewsletterRouteImport.update({
+  id: '/newsletter',
+  path: '/newsletter',
+  getParentRoute: () => DepartmentsIdRoute,
+} as any)
 const DepartmentsIdTimetablesRoute = DepartmentsIdTimetablesRouteImport.update({
   id: '/timetables',
   path: '/timetables',
@@ -1001,6 +1007,7 @@ export interface FileRoutesByFullPath {
   '/departments/$id/gallery': typeof DepartmentsIdGalleryRoute
   '/departments/$id/hod': typeof DepartmentsIdHodRoute
   '/departments/$id/labs': typeof DepartmentsIdLabsRoute
+  '/departments/$id/newsletter': typeof DepartmentsIdNewsletterRoute
   '/departments/$id/timetables': typeof DepartmentsIdTimetablesRoute
   '/engineersday2026/certifications/$id': typeof Engineersday2026CertificationsIdRoute
   '/jntugvcev/engineersday2026/certifications': typeof JntugvcevEngineersday2026CertificationsRoute
@@ -1133,6 +1140,7 @@ export interface FileRoutesByTo {
   '/departments/$id/gallery': typeof DepartmentsIdGalleryRoute
   '/departments/$id/hod': typeof DepartmentsIdHodRoute
   '/departments/$id/labs': typeof DepartmentsIdLabsRoute
+  '/departments/$id/newsletter': typeof DepartmentsIdNewsletterRoute
   '/departments/$id/timetables': typeof DepartmentsIdTimetablesRoute
   '/engineersday2026/certifications/$id': typeof Engineersday2026CertificationsIdRoute
   '/jntugvcev/engineersday2026/certifications': typeof JntugvcevEngineersday2026CertificationsRoute
@@ -1276,6 +1284,7 @@ export interface FileRoutesById {
   '/departments/$id/gallery': typeof DepartmentsIdGalleryRoute
   '/departments/$id/hod': typeof DepartmentsIdHodRoute
   '/departments/$id/labs': typeof DepartmentsIdLabsRoute
+  '/departments/$id/newsletter': typeof DepartmentsIdNewsletterRoute
   '/departments/$id/timetables': typeof DepartmentsIdTimetablesRoute
   '/engineersday2026/certifications/$id': typeof Engineersday2026CertificationsIdRoute
   '/jntugvcev/engineersday2026/certifications': typeof JntugvcevEngineersday2026CertificationsRoute
@@ -1420,6 +1429,7 @@ export interface FileRouteTypes {
     | '/departments/$id/gallery'
     | '/departments/$id/hod'
     | '/departments/$id/labs'
+    | '/departments/$id/newsletter'
     | '/departments/$id/timetables'
     | '/engineersday2026/certifications/$id'
     | '/jntugvcev/engineersday2026/certifications'
@@ -1552,6 +1562,7 @@ export interface FileRouteTypes {
     | '/departments/$id/gallery'
     | '/departments/$id/hod'
     | '/departments/$id/labs'
+    | '/departments/$id/newsletter'
     | '/departments/$id/timetables'
     | '/engineersday2026/certifications/$id'
     | '/jntugvcev/engineersday2026/certifications'
@@ -1694,6 +1705,7 @@ export interface FileRouteTypes {
     | '/departments/$id/gallery'
     | '/departments/$id/hod'
     | '/departments/$id/labs'
+    | '/departments/$id/newsletter'
     | '/departments/$id/timetables'
     | '/engineersday2026/certifications/$id'
     | '/jntugvcev/engineersday2026/certifications'
@@ -2627,6 +2639,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DepartmentsIdLabsRouteImport
       parentRoute: typeof DepartmentsIdRoute
     }
+    '/departments/$id/newsletter': {
+      id: '/departments/$id/newsletter'
+      path: '/newsletter'
+      fullPath: '/departments/$id/newsletter'
+      preLoaderRoute: typeof DepartmentsIdNewsletterRouteImport
+      parentRoute: typeof DepartmentsIdRoute
+    }
     '/departments/$id/timetables': {
       id: '/departments/$id/timetables'
       path: '/timetables'
@@ -3001,6 +3020,7 @@ interface DepartmentsIdRouteChildren {
   DepartmentsIdGalleryRoute: typeof DepartmentsIdGalleryRoute
   DepartmentsIdHodRoute: typeof DepartmentsIdHodRoute
   DepartmentsIdLabsRoute: typeof DepartmentsIdLabsRoute
+  DepartmentsIdNewsletterRoute: typeof DepartmentsIdNewsletterRoute
   DepartmentsIdTimetablesRoute: typeof DepartmentsIdTimetablesRoute
   DepartmentsIdIndexRoute: typeof DepartmentsIdIndexRoute
   DepartmentsIdFacultyFacultyIdRoute: typeof DepartmentsIdFacultyFacultyIdRoute
@@ -3016,6 +3036,7 @@ const DepartmentsIdRouteChildren: DepartmentsIdRouteChildren = {
   DepartmentsIdGalleryRoute: DepartmentsIdGalleryRoute,
   DepartmentsIdHodRoute: DepartmentsIdHodRoute,
   DepartmentsIdLabsRoute: DepartmentsIdLabsRoute,
+  DepartmentsIdNewsletterRoute: DepartmentsIdNewsletterRoute,
   DepartmentsIdTimetablesRoute: DepartmentsIdTimetablesRoute,
   DepartmentsIdIndexRoute: DepartmentsIdIndexRoute,
   DepartmentsIdFacultyFacultyIdRoute: DepartmentsIdFacultyFacultyIdRoute,

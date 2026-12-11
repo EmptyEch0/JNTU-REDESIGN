@@ -175,14 +175,8 @@ function MagazineReader({ issue, onClose }: { issue: Issue; onClose: () => void 
   const bookRef = useRef<any>(null);
   const [page, setPage] = useState(0);
   const [spread, setSpread] = useState(false);
-  const reduceMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  const turn = (dir: 1 | -1) => {
-    const book = bookRef.current;
-    if (!book) return;
-    if (reduceMotion) dir > 0 ? book.turnToNextPage() : book.turnToPrevPage();
-    else dir > 0 ? book.flipNext() : book.flipPrev();
-  };
+  // Always animate, even with the OS "reduce motion" setting on (the page-turn is the point of this viewer).
+  const turn = (dir: 1 | -1) => (dir > 0 ? bookRef.current?.flipNext("bottom") : bookRef.current?.flipPrev("bottom"));
 
   useEffect(() => {
     let book: any;
@@ -225,7 +219,7 @@ function MagazineReader({ issue, onClose }: { issue: Issue; onClose: () => void 
         usePortrait: true,
         mobileScrollSupport: false,
         maxShadowOpacity: 0.4,
-        flippingTime: 800,
+        flippingTime: 1000,
       });
       book.on("flip", (e: { data: number }) => {
         setPage(e.data);
@@ -240,10 +234,19 @@ function MagazineReader({ issue, onClose }: { issue: Issue; onClose: () => void 
     return () => {
       cancelled = true;
       bookRef.current = null;
-      book?.destroy();
+      if (book) {
+        // ponytail: page-flip's destroy() never stops its requestAnimationFrame loop; blank the per-frame work
+        // so a closed reader costs one empty callback per frame. Drop this if page-flip fixes destroy().
+        book.getRender().render = () => {};
+        book.destroy();
+      }
       el.remove();
     };
   }, [issue]);
+
+  // Close on a click that both starts and ends outside the book pages and controls (a page drag ending off the book doesn't close).
+  const downOutside = useRef(false);
+  const isOutside = (t: EventTarget) => !(t as HTMLElement).closest(".stf__item, button, a");
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -274,6 +277,8 @@ function MagazineReader({ issue, onClose }: { issue: Issue; onClose: () => void 
       aria-modal="true"
       aria-label={`${issue.title}, ${issue.volume}`}
       className="fixed inset-0 z-1000 bg-slate-950 flex flex-col animate-in fade-in duration-200"
+      onPointerDown={(e) => (downOutside.current = isOutside(e.target))}
+      onClick={(e) => downOutside.current && isOutside(e.target) && onClose()}
     >
       <div className="flex items-center gap-3 px-4 sm:px-6 py-3 text-white border-b border-white/10">
         <div className="min-w-0 flex-1">
@@ -323,7 +328,7 @@ function MagazineReader({ issue, onClose }: { issue: Issue; onClose: () => void 
       </div>
 
       <p className="text-center text-[11px] text-white/50 pb-3 px-4">
-        Click or drag a page corner to turn · ← → keys · Esc to close
+        Click or drag a page corner to turn · ← → keys · Esc or click outside to close
       </p>
     </div>
   );

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BookOpen, Download, ExternalLink } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { BookOpen, ChevronLeft, ChevronRight, Download, ExternalLink, X } from "lucide-react";
 
 export const Route = createFileRoute("/departments/$id/newsletter")({
   component: NewsletterPage,
@@ -13,6 +14,8 @@ type Issue = {
   released: string;
   pdf: string;
   cover: string;
+  /** Folder of page-01.jpg … page-NN.jpg, rendered once from the PDF for the flipbook. */
+  pagesDir: string;
   pages: number;
   chiefEditor: string;
   editors: string[];
@@ -30,6 +33,7 @@ const NEWSLETTERS: Record<string, Issue[]> = {
       released: "December 2026",
       pdf: "/documents/it/ITYUKTA_Vol1_Issue1.pdf",
       cover: "/documents/it/ITYUKTA_Vol1_Issue1_cover.jpg",
+      pagesDir: "/documents/it/ityukta-vol1",
       pages: 32,
       chiefEditor: "Dr. B. Tirimula Rao, Head of the Department, IT",
       editors: ["K. Pravallika", "Tatapudi Madhu Sarvani", "Shabira Begum", "M. Likhith Kumar"],
@@ -53,6 +57,7 @@ const NEWSLETTERS: Record<string, Issue[]> = {
 function NewsletterPage() {
   const { id } = Route.useParams();
   const issues = NEWSLETTERS[(id || "").toLowerCase()] || [];
+  const [reading, setReading] = useState<Issue | null>(null);
 
   return (
     <div className="animate-in fade-in duration-300 pb-20 space-y-10">
@@ -76,14 +81,24 @@ function NewsletterPage() {
       {issues.map((issue) => (
         <article key={issue.pdf} className="bg-white border border-slate-200/80 rounded-[2rem] shadow-sm overflow-hidden">
           <div className="grid md:grid-cols-[280px_1fr] gap-8 p-6 md:p-8">
-            <a href={issue.pdf} target="_blank" rel="noopener noreferrer" className="block group">
+            <button
+              type="button"
+              onClick={() => setReading(issue)}
+              className="relative block group text-left rounded-2xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rose-300"
+              aria-label={`Read ${issue.title}, ${issue.volume} as a magazine`}
+            >
               <img
                 src={issue.cover}
                 alt={`${issue.title}, ${issue.volume} cover`}
                 loading="lazy"
                 className="w-full rounded-2xl border border-slate-200 shadow-md group-hover:shadow-xl transition-shadow"
               />
-            </a>
+              <span className="absolute inset-0 rounded-2xl bg-slate-900/0 group-hover:bg-slate-900/45 transition flex items-center justify-center">
+                <span className="opacity-0 group-hover:opacity-100 transition inline-flex items-center gap-2 bg-white text-rose-800 px-4 py-2 rounded-full text-sm font-bold shadow-lg">
+                  <BookOpen size={15} /> Read as Magazine
+                </span>
+              </span>
+            </button>
 
             <div className="space-y-5">
               <div>
@@ -98,13 +113,20 @@ function NewsletterPage() {
               </div>
 
               <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => setReading(issue)}
+                  className="inline-flex items-center gap-2 bg-rose-800 hover:bg-rose-900 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition"
+                >
+                  <BookOpen size={15} /> Read as Magazine
+                </button>
                 <a
                   href={issue.pdf}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 bg-rose-800 hover:bg-rose-900 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition"
+                  className="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 px-5 py-2.5 rounded-xl text-sm font-bold transition"
                 >
-                  <ExternalLink size={15} /> Read Online
+                  <ExternalLink size={15} /> Open PDF
                 </a>
                 <a
                   href={issue.pdf}
@@ -138,6 +160,171 @@ function NewsletterPage() {
           </div>
         </article>
       ))}
+
+      {reading && <MagazineReader issue={reading} onClose={() => setReading(null)} />}
+    </div>
+  );
+}
+
+const pageUrl = (issue: Issue, i: number) => `${issue.pagesDir}/page-${String(i + 1).padStart(2, "0")}.jpg`;
+
+/** Full-screen, in-page flipbook. page-flip moves the page nodes it is given, so they are built outside React. */
+function MagazineReader({ issue, onClose }: { issue: Issue; onClose: () => void }) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const bookRef = useRef<any>(null);
+  const [page, setPage] = useState(0);
+  const [spread, setSpread] = useState(false);
+  const reduceMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const turn = (dir: 1 | -1) => {
+    const book = bookRef.current;
+    if (!book) return;
+    if (reduceMotion) dir > 0 ? book.turnToNextPage() : book.turnToPrevPage();
+    else dir > 0 ? book.flipNext() : book.flipPrev();
+  };
+
+  useEffect(() => {
+    let book: any;
+    let cancelled = false;
+    const el = document.createElement("div");
+    el.style.margin = "0 auto";
+    hostRef.current!.appendChild(el);
+
+    const preload = (from: number) => {
+      for (let i = from; i < Math.min(from + 4, issue.pages); i++) new Image().src = pageUrl(issue, i);
+    };
+    const pages = Array.from({ length: issue.pages }, (_, i) => {
+      const p = document.createElement("div");
+      p.className = "bg-white";
+      const img = document.createElement("img");
+      img.src = pageUrl(issue, i);
+      img.alt = `${issue.title}, ${issue.volume}, page ${i + 1} of ${issue.pages}`;
+      img.loading = "lazy";
+      img.draggable = false;
+      img.className = "w-full h-full object-contain select-none";
+      p.appendChild(img);
+      return p;
+    });
+    preload(0);
+
+    // @ts-expect-error page-flip ships without type declarations
+    import("page-flip").then(({ PageFlip }) => {
+      if (cancelled || !hostRef.current) return;
+      // Cap page width so a full page (A4, 1000×1414) fits the viewport height under the toolbar.
+      const pageW = Math.max(280, Math.floor(((window.innerHeight - 140) * 1000) / 1414));
+      book = new PageFlip(el, {
+        width: 1000,
+        height: 1414,
+        size: "stretch",
+        minWidth: 280,
+        maxWidth: pageW,
+        minHeight: 396,
+        maxHeight: 1414,
+        showCover: true,
+        usePortrait: true,
+        mobileScrollSupport: false,
+        maxShadowOpacity: 0.4,
+        flippingTime: 800,
+      });
+      book.on("flip", (e: { data: number }) => {
+        setPage(e.data);
+        preload(e.data + 1);
+      });
+      book.on("changeOrientation", (e: { data: string }) => setSpread(e.data === "landscape"));
+      book.on("init", (e: { data: { mode: string } }) => setSpread(e.data.mode === "landscape"));
+      book.loadFromHTML(pages);
+      bookRef.current = book;
+    });
+
+    return () => {
+      cancelled = true;
+      bookRef.current = null;
+      book?.destroy();
+      el.remove();
+    };
+  }, [issue]);
+
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      else if (e.key === "ArrowRight") turn(1);
+      else if (e.key === "ArrowLeft") turn(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+      opener?.focus();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onClose]);
+
+  const last = issue.pages - 1;
+  const label =
+    spread && page > 0 && page < last ? `Pages ${page + 1}–${Math.min(page + 2, issue.pages)}` : `Page ${page + 1}`;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${issue.title}, ${issue.volume}`}
+      className="fixed inset-0 z-1000 bg-slate-950 flex flex-col animate-in fade-in duration-200"
+    >
+      <div className="flex items-center gap-3 px-4 sm:px-6 py-3 text-white border-b border-white/10">
+        <div className="min-w-0 flex-1">
+          <div className="font-extrabold truncate">{issue.title}</div>
+          <div className="text-xs text-white/60" aria-live="polite">
+            {issue.volume} · {label} of {issue.pages}
+          </div>
+        </div>
+        <a
+          href={issue.pdf}
+          download
+          className="hidden sm:inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 px-4 py-2 rounded-xl text-sm font-bold transition"
+        >
+          <Download size={15} /> Download PDF
+        </a>
+        <button
+          ref={closeRef}
+          type="button"
+          onClick={onClose}
+          aria-label="Close magazine"
+          className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition"
+        >
+          <X size={20} />
+        </button>
+      </div>
+
+      <div className="relative flex-1 min-h-0 flex items-center px-12 sm:px-20 py-4">
+        <div ref={hostRef} className="w-full" />
+        <button
+          type="button"
+          onClick={() => turn(-1)}
+          disabled={page === 0}
+          aria-label="Previous page"
+          className="absolute left-2 sm:left-5 top-1/2 -translate-y-1/2 p-2 sm:p-3 rounded-full bg-white/15 hover:bg-white/30 text-white disabled:opacity-25 transition"
+        >
+          <ChevronLeft size={26} />
+        </button>
+        <button
+          type="button"
+          onClick={() => turn(1)}
+          disabled={page >= (spread ? last - 1 : last)}
+          aria-label="Next page"
+          className="absolute right-2 sm:right-5 top-1/2 -translate-y-1/2 p-2 sm:p-3 rounded-full bg-white/15 hover:bg-white/30 text-white disabled:opacity-25 transition"
+        >
+          <ChevronRight size={26} />
+        </button>
+      </div>
+
+      <p className="text-center text-[11px] text-white/50 pb-3 px-4">
+        Click or drag a page corner to turn · ← → keys · Esc to close
+      </p>
     </div>
   );
 }

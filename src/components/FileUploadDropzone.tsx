@@ -204,6 +204,10 @@ export function FileUploadDropzone({
               type="text"
               value={customUrl}
               onChange={(e) => setCustomUrl(e.target.value)}
+              onKeyDown={(e) => {
+                // Enter attaches the URL instead of submitting whatever form hosts this dropzone.
+                if (e.key === "Enter") handleApplyCustomUrl(e);
+              }}
               placeholder="e.g. https://... or local-assets/uploads/..."
               className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/30"
             />

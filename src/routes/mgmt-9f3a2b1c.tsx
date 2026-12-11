@@ -1405,7 +1405,15 @@ function AdminDashboard() {
                     )}
                   </div>
 
-                  <form onSubmit={editingNotice ? handleUpdateNoticeSubmit : handleAddNoticeSubmit} className="space-y-4">
+                  <form
+                    onSubmit={editingNotice ? handleUpdateNoticeSubmit : handleAddNoticeSubmit}
+                    // Publishing sends a push alert to every subscriber: only the button may submit, never Enter in a text field.
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT")
+                        e.preventDefault();
+                    }}
+                    className="space-y-4"
+                  >
                     {editingNotice ? (
                       /* Single Notice Edit Mode */
                       <>

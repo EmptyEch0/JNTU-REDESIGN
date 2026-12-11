@@ -55,6 +55,8 @@ interface Book {
   url: string;
   cover: string;
   alt: string;
+  /** Shown over the cover on hover; in the caption on touch screens. */
+  description: string;
 }
 
 // ponytail: static, keyed by faculty id; move to a DB column if faculty need to edit books from the CMS.
@@ -69,6 +71,9 @@ const FACULTY_BOOKS: Record<string, Book[]> = {
       url: "https://link.springer.com/book/9783031881886",
       cover: "/books/SM_Image_Horizontal_978-3-031-88188-6.png",
       alt: "Cover of the Springer book \"Boosting Software Development Using Machine Learning\", edited by Tirimula Rao Benala, Satchidananda Dehuri, Rajib Mall and Margarita N. Favorskaya",
+      // Summarised from Springer's "About this book".
+      description:
+        "Explores how artificial intelligence and machine learning are reshaping software engineering: generative AI that automates repetitive tasks and improves code quality, and machine learning for software testing, effort estimation, design pattern recognition, fault prediction, debugging and anomaly-based security, with case studies and practical insights.",
     },
   ],
 };
@@ -1270,14 +1275,25 @@ function FacultyDetailProfilePage() {
             <h3 className="text-xl font-extrabold text-[#0F294A] border-b pb-3 border-slate-200">9. Books</h3>
             {books.map((book) => (
               <figure key={book.isbn} className="bg-slate-50/80 border border-slate-200/80 rounded-2xl overflow-hidden">
-                <a href={book.url} target="_blank" rel="noopener noreferrer" className="block">
+                <a href={book.url} target="_blank" rel="noopener noreferrer" className="relative block group">
                   <img src={book.cover} alt={book.alt} loading="lazy" className="w-full h-auto" />
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 flex flex-col justify-end gap-3 p-5 sm:p-8 bg-linear-to-t from-[#0F294A]/97 via-[#0F294A]/92 to-[#0F294A]/80 text-white opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-300"
+                  >
+                    <span className="text-[11px] font-black uppercase tracking-[0.2em] text-sky-200">About this book</span>
+                    <span className="text-sm sm:text-base leading-relaxed max-w-3xl">{book.description}</span>
+                    <span className="inline-flex items-center gap-1.5 text-sm font-bold text-sky-200">
+                      View on Springer Nature Link <ExternalLink size={14} />
+                    </span>
+                  </span>
                 </a>
                 <figcaption className="p-4 sm:p-5 space-y-1 text-sm text-slate-700 leading-relaxed">
                   <a href={book.url} target="_blank" rel="noopener noreferrer" className="block text-base font-extrabold text-[#0F294A] hover:text-blue-700 hover:underline">
                     {book.title}
                   </a>
                   <div>{book.editors}</div>
+                  <p className="py-1 [@media(hover:hover)]:sr-only">{book.description}</p>
                   <div>{book.publisher} · {book.series}</div>
                   <div>
                     ISBN {book.isbn} ·{" "}

@@ -1594,7 +1594,7 @@ export const DEPARTMENT_EXPLICIT_FACULTY_PROFILES: Record<string, DepartmentFacu
   ],
   it: [
     { id: "215", name: "Dr. Tirimula Rao Benala", designation: "Associate Professor & HOD", photo_url: "uploads/departments/faculty_photos/it/dr--tirimula-rao-benala.jpg" },
-    { id: "216", name: "Prof. G. Jaya Suma", designation: "Professor & Registrar, JNTU-GV", photo_url: "local-assets/uploads/departments/it/faculty/prof-g-jaya-suma-1787387361-759444.jpg" },
+    { id: "216", name: "Prof. G. Jaya Suma", designation: "Senior Professor", photo_url: "local-assets/uploads/departments/it/faculty/prof-g-jaya-suma-1787387361-759444.jpg" },
     { id: "217", name: "Dr. Ch. Bindu Madhuri", designation: "Associate Professor", photo_url: "uploads/departments/faculty_photos/it/dr--ch--bindu-madhuri.jpg" },
     { id: "218", name: "Dr. G. Madhavi", designation: "Assistant Professor", photo_url: "uploads/departments/faculty_photos/it/dr--g--madhavi.jpg" },
     { id: "219", name: "Mr. Anil Wurity", designation: "Assistant Professor", photo_url: "uploads/departments/faculty_photos/it/w--anil.jpg" },

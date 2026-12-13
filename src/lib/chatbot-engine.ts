@@ -393,7 +393,7 @@ const KB = {
   ],
   faculty: [
     { name: "Prof. K. Chandra Bhushan Rao", designation: "Professor of ECE & Registrar JNTU-GV", department: "Electronics & Communication Engineering", email: "registrar@jntugv.edu.in" },
-    { name: "Prof. G. Jaya Suma", designation: "Professor of CSE", department: "Computer Science & Engineering", email: "jayasuma.cse@jntugvcev.edu.in" },
+    { name: "Prof. G. Jaya Suma", designation: "Senior Professor of IT & Director of Academic Audit (Former Registrar)", department: "Information Technology", email: "gjsuma.it@jntugvcev.edu.in" },
     { name: "Dr. B. Tirimula Rao", designation: "Associate Professor & HOD of IT", department: "Information Technology", email: "hod.it@jntugvcev.edu.in" },
     { name: "Dr. P. Aruna Kumari", designation: "Assistant Professor & HOD of CSE", department: "Computer Science & Engineering", email: "hod.cse@jntugvcev.edu.in" },
     { name: "Dr. G. Appala Naidu", designation: "Associate Professor & HOD of ECE", department: "Electronics & Communication Engineering", email: "hod.ece@jntugvcev.edu.in" },

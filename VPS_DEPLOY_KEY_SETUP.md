@@ -58,9 +58,9 @@ git fetch origin
 
 1. In GitHub Repository **Settings** $\rightarrow$ Scroll to **Danger Zone** $\rightarrow$ Click **Change visibility** $\rightarrow$ Select **Make private**.
 2. On your VPS, run your normal deploy script:
-   ```bash
-   cd /var/www/JNTU-REDESIGN
+   ```cd /var/www/JNTU-REDESIGN
    bash deploy.sh
+   
    ```
 
 `git pull origin main` and PM2 restarts will now work automatically without ever asking for authentication.

@@ -125,7 +125,7 @@ const DEFAULT_SYLLABUS = [
     academic_year: "2023-2027",
     semester: "All Semesters",
     subject_name: "Civil Engineering R23 Course Structure & Syllabus",
-    pdf_url: "/uploads/2023/10/civilfinalR23-1.pdf",
+    pdf_url: "/uploads/2026/12/R23-Civil-B.Tech-Course-Structure-and-Syllabus.pdf",
   },
 
   // ─── R20 UG B.Tech Syllabus ───
@@ -336,11 +336,22 @@ const DEFAULT_SYLLABUS = [
     level: "PG",
     program_name: "M.Tech",
     regulation: "R25",
-    branch: "M.Tech",
+    branch: "CSE",
     academic_year: "2025-2027",
     semester: "All Semesters",
-    subject_name: "M.Tech R25 Final Course Structure & Syllabus (General)",
+    subject_name: "M.Tech R25 Final Course Structure & Syllabus (CSE)",
     pdf_url: "/uploads/2025/10/M.Tech-R25-Final-Course-Structure-Syllabus.pdf",
+  },
+  {
+    id: 42,
+    level: "PG",
+    program_name: "M.Tech",
+    regulation: "R25",
+    branch: "MET",
+    academic_year: "2025-2027",
+    semester: "All Semesters",
+    subject_name: "M.Tech Material Science & Technology (MET) R25 Course Structure & Syllabus",
+    pdf_url: "/uploads/2026/12/R25-MTech-MET-Material-Science-Technology-CS-Syllabus.pdf",
   },
   {
     id: 28,

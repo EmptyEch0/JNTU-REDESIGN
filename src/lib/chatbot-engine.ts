@@ -1198,7 +1198,7 @@ function buildAnswer(
       { subject: "Electrical & Electronics Engineering (EEE) R23 Complete 4-Year Syllabus", reg: "R23", branch: "EEE", year: "1st to 4th Year", pdf: "/uploads/2025/08/JNTUGV-CEV-A-R23-EEE-IV-Years-SYLLABUS-combined-1.pdf" },
       { subject: "Mechanical Engineering (MECH) R23 Complete 4-Year Course Structure & Syllabus", reg: "R23", branch: "MECH", year: "1st to 4th Year", pdf: "/uploads/2025/08/R23-ME-B.Tech-4-years-CS-SYLLABUS-1.pdf" },
       { subject: "Metallurgical Engineering (MET) R23 Complete 4-Year Syllabus", reg: "R23", branch: "MET", year: "1st to 4th Year", pdf: "/uploads/2025/08/R23-MET-B.Tech-four-years-CS-and-Syllabus-1.pdf" },
-      { subject: "Civil Engineering R23 Course Structure & Syllabus", reg: "R23", branch: "CIVIL", year: "1st to 4th Year", pdf: "/uploads/2023/10/civilfinalR23-1.pdf" },
+      { subject: "Civil Engineering R23 Course Structure & Syllabus", reg: "R23", branch: "CIVIL", year: "1st to 4th Year", pdf: "/uploads/2026/12/R23-Civil-B.Tech-Course-Structure-and-Syllabus.pdf" },
 
       { subject: "CSE R20 B.Tech Course Structure", reg: "R20", branch: "CSE", year: "1st to 4th Year", pdf: "/uploads/2021/01/R20-I-B-Tech-CSE-Course-structure.pdf" },
       { subject: "IT R20 Course Structure & Syllabus", reg: "R20", branch: "IT", year: "1st to 4th Year", pdf: "/uploads/2021/10/IT-Course-Structure-Final_compressed.pdf" },
@@ -1214,7 +1214,8 @@ function buildAnswer(
       { subject: "M.Tech Power Systems & Allied Courses (EEE) R25 Course Structure & Syllabus", reg: "R25", branch: "EEE", year: "1st & 2nd Year", pdf: "/uploads/2025/12/JNTUGV-R25-M.tech-Power-systems-Allied-courses-Course-structure-Syllabus-3-1.pdf" },
       { subject: "M.Tech VLSI Design & Embedded Systems (ECE) R25 Syllabus", reg: "R25", branch: "ECE", year: "1st & 2nd Year", pdf: "/uploads/2025/12/R-25-M.-Tech-VLSID-ES-Syllabus.pdf" },
       { subject: "M.Tech Thermal Engineering (MECH) R25 Course Structure & Syllabus", reg: "R25", branch: "MECH", year: "1st & 2nd Year", pdf: "/uploads/2025/11/R25-MTech-Thermal-Engg_JNTU-GV-CEV-CS-Syllabus-1.pdf" },
-      { subject: "M.Tech R25 Final Course Structure & Syllabus (General)", reg: "R25", branch: "M.Tech", year: "1st & 2nd Year", pdf: "/uploads/2025/10/M.Tech-R25-Final-Course-Structure-Syllabus.pdf" },
+      { subject: "M.Tech R25 Final Course Structure & Syllabus (CSE)", reg: "R25", branch: "CSE", year: "1st & 2nd Year", pdf: "/uploads/2025/10/M.Tech-R25-Final-Course-Structure-Syllabus.pdf" },
+      { subject: "M.Tech Material Science & Technology (MET) R25 Course Structure & Syllabus", reg: "R25", branch: "MET", year: "1st & 2nd Year", pdf: "/uploads/2026/12/R25-MTech-MET-Material-Science-Technology-CS-Syllabus.pdf" },
     ];
 
     for (const chunk of chunks) {
